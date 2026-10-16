@@ -405,13 +405,27 @@ escapechars(char *dest,
 	    const char *esc_chars)
 {
   const char *psrc = src;
+  char *pdest = dest;
 
-  while (*psrc && --size > 0)
+  if (size == 0)
+    return;
+
+  while (*psrc)
   {
-    if (strchr(esc_chars, *psrc))
-      *dest++ = '\\';
-    *dest++ = *psrc++;
+    int needs_escape = strchr(esc_chars, *psrc) != NULL;
+    size_t needed = needs_escape ? 2 : 1;
+
+    // Stop before starting a character (escaped or not) that wouldn't
+    // fully fit, so a backslash is never written without the character
+    // it escapes, and there's always room left for the terminator.
+    if ((size_t)(pdest - dest) + needed > size - 1)
+      break;
+
+    if (needs_escape)
+      *pdest++ = '\\';
+    *pdest++ = *psrc++;
   }
+  *pdest = '\0';
 }
 
 
