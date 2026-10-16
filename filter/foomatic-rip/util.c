@@ -1616,7 +1616,11 @@ hash_data(unsigned char *data,	      // I - Data to hash
 
   if ((cupsHashData(hash_alg, data, datalen, hash, sizeof(hash))) == -1)
   {
-    fprintf(stderr, "\"%s\" - Error when hashing\n", data);
+    // data is "datalen" bytes, not necessarily NUL-terminated within that
+    // length (one caller passes a PPD-scanned value with its own tracked
+    // length, not strlen()) -- %s would read past datalen looking for a
+    // terminator that might not be there. %.*s stops at datalen instead.
+    fprintf(stderr, "\"%.*s\" - Error when hashing\n", (int)datalen, data);
     return (1);
   }
 
