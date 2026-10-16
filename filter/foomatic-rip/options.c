@@ -1218,6 +1218,7 @@ composite_set_values(option_t *opt,
       {
 	val = option_assure_value(dep, optionset);
 	val->fromoption = opt;
+	free(val->value);
 	val->value = get_valid_value_string(dep, p);
       }
       else
@@ -1230,6 +1231,7 @@ composite_set_values(option_t *opt,
       {
 	val = option_assure_value(dep, optionset);
 	val->fromoption = opt;
+	free(val->value);
 	val->value = get_valid_value_string(dep, "0");
       }
     }
@@ -1239,6 +1241,7 @@ composite_set_values(option_t *opt,
       {
 	val = option_assure_value(dep, optionset);
 	val->fromoption = opt;
+	free(val->value);
 	val->value = get_valid_value_string(dep, "1");
       }
     }
