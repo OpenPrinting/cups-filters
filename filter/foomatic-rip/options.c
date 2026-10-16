@@ -952,8 +952,10 @@ get_valid_value_string(option_t *opt,
     if (paramvalues)
     {
       res = paramvalues_to_string(opt, paramvalues);
-      free(paramvalues);
-      return (startswith(res, "Custom.") ? strdup(&res[7]) : strdup(res));
+      free_paramvalues(opt, paramvalues);
+      char *ret = strdup(startswith(res, "Custom.") ? &res[7] : res);
+      free(res);
+      return (ret);
     }
   }
   else if (opt->foomatic_param)
