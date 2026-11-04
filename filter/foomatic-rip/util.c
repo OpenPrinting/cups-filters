@@ -1164,6 +1164,9 @@ dstrinsertf(dstr_t *ds,
   va_end(ap);
 
   strf = malloc(len +1);
+  if (!strf)
+    rip_die(1, "ERROR: out of memory (malloc failed)");
+
   va_start(ap, str);
   vsnprintf(strf, len +1, str, ap);
   va_end(ap);
