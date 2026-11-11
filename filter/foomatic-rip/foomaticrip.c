@@ -1120,7 +1120,7 @@ main(int argc,
       if (!havegstoraster)
       {
 	const char **qualifier = NULL;
-	char *icc_profile = NULL;
+	const char *icc_profile = NULL;
 
 	if (!cm_disabled)
 	{
@@ -1145,7 +1145,6 @@ main(int argc,
 	  profile_arg[0] = '\0';
 
 	snprintf(gstoraster, sizeof(gstoraster), "gs -dQUIET -dDEBUG -dSAFER -dNOPAUSE -dBATCH -dNOINTERPOLATE -dNOMEDIAATTRS -sDEVICE=cups -dShowAcroForm %s -sOutputFile=- -", profile_arg);
-	free(icc_profile);
       }
 
       // build Ghostscript/CUPS driver command line
