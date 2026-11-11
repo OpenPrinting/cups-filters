@@ -304,7 +304,12 @@ process_cmdline_options()
     // driver
     if (!strcmp(key, "profile"))
     {
-      strlcpy(colorprofile, value, 128);
+      // cupsd passes a true boolean as the bare option name, so
+      // "-o profile" arrives here without a value
+      if (value)
+	strlcpy(colorprofile, value, 128);
+      else
+	_log("Option \"profile\" has no value, ignoring it\n");
       continue;
     }
     // option to set color calibration mode
