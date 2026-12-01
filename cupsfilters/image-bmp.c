@@ -317,6 +317,9 @@ _cupsImageReadBMP(
 	      else
 		temp = color;
 
+	      if (temp == EOF)
+		temp = 0;		/* Truncated file, use color 0 */
+
              /*
 	      * Copy the color value...
 	      */
@@ -411,6 +414,9 @@ _cupsImageReadBMP(
 	      temp = getc(fp);
 	    else
 	      temp = color;
+
+            if (temp == EOF)
+	      temp = 0;			/* Truncated file, use color 0 */
 
             count --;
 
