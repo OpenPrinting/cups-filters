@@ -1787,10 +1787,11 @@ is_valid_path(char	    *path, // I - Path
 
   //
   // Be sure we can access the file, is of the correct filetype and is not symlink...
-  // Non-existing file is okay at the moment.
+  // Non-existing file is okay at the moment. lstat(), not stat(): stat()
+  // follows a symlink, so S_ISLNK() below would never see one.
   //
 
-  if (stat(path, &fileinfo))
+  if (lstat(path, &fileinfo))
   {
     if (errno != ENOENT)
     {
