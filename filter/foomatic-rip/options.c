@@ -93,7 +93,9 @@ get_icc_profile_for_qualifier(const char **qualifier)
     entry = (icc_mapping_entry_t *)i->data;
     if (strcmp(entry->qualifier, tmp) == 0)
     {
-      profile = entry->filename;
+      // Hand out a copy: the caller free()s the result, while "filename"
+      // stays owned by qualifier_data and is freed again by options_free().
+      profile = strdup(entry->filename);
       break;
     }
   }
