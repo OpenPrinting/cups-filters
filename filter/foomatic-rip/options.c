@@ -1008,6 +1008,16 @@ build_foomatic_custom_command(dstr_t *cmd,
 
     paramvalues = paramvalues_from_string(opt, values);
 
+    // The array holds opt->param_count entries, or is NULL when the value
+    // could not be parsed, so both entries read below have to be there
+    if (!paramvalues || opt->param_count < 2)
+    {
+      _log("Custom \"%s\" needs two parameters, ignoring \"%s\"\n",
+	   opt->name, values);
+      free_paramvalues(opt, paramvalues);
+      return;
+    }
+
     // Get rid of the trailing ".00000", it confuses ghostscript
     snprintf(width, 20, "%d", atoi(paramvalues[0]));
     snprintf(height, 20, "%d", atoi(paramvalues[1]));
@@ -1041,6 +1051,13 @@ build_cups_custom_ps_command(dstr_t *cmd, option_t *opt,
   char **paramvalues = paramvalues_from_string(opt, values);
 
   dstrclear(cmd);
+  if (!paramvalues)
+  {
+    _log("Could not parse the custom value \"%s\" for option \"%s\"\n",
+	 values, opt->name);
+    return;
+  }
+
   for (param = opt->paramlist, i = 0; param; param = param->next, i++)
     dstrcatf(cmd, "%s ", paramvalues[i]);
   dstrcat(cmd, opt->custom_command);
@@ -1057,6 +1074,14 @@ build_cups_custom_jcl_command(dstr_t *cmd,
   int i;
   char orderstr[8];
   char **paramvalues = paramvalues_from_string(opt, values);
+
+  if (!paramvalues)
+  {
+    _log("Could not parse the custom value \"%s\" for option \"%s\"\n",
+	 values, opt->name);
+    dstrclear(cmd);
+    return;
+  }
 
   dstrcpy(cmd, opt->custom_command);
   for (param = opt->paramlist, i = 0; param; param = param->next, i++)
