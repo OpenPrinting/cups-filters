@@ -393,6 +393,17 @@ main(int  argc,				/* I - Number of command-line args */
 	snprintf(buf, sizeof(buf) - 1, "%s/backend/ipp", serverbin);
 	fprintf(stderr, "DEBUG: Started IPP Backend (%s) with pid: %d\n",
 		buf, getpid());
+	/* Give the file on stdin, the ipp backend can switch to the
+	   user's UID (AUTH_UID) and then could not open our root-owned
+	   temp file anymore */
+	if ((fd = open(tempfile_filter, O_RDONLY)) < 0 || dup2(fd, 0) < 0) {
+	  fprintf(stderr, "ERROR: Could not open %s: %s\n",
+		  tempfile_filter, strerror(errno));
+	  return CUPS_BACKEND_FAILED;
+	}
+	if (fd > 0)
+	  close(fd);
+	argv_nt[6] = NULL;
 	execv(buf, argv_nt);
 	fprintf(stderr, "ERROR: Could not start IPP Backend (%s): %d %s\n",
 		buf, errno, strerror(errno));
