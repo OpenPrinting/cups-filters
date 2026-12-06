@@ -177,7 +177,7 @@ fi
 
 if [ x"$dir_arg" != x ]; then
 	# Make a directory...
-	$doit $instcmd $dst || exit 1
+	$doit $instcmd $dst || test -d "$dst" || exit 1
 
 	# Allow chown/chgrp to fail, but log a warning
 	if [ x"$chowncmd" != x ]; then $doit $chowncmd $dst || echo "warning: Unable to change owner of $dst!"; fi
