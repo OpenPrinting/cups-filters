@@ -528,7 +528,7 @@ pdftopdf_SOURCES = \
 pdftopdf_CFLAGS = \
 	$(LIBQPDF_CFLAGS) \
 	$(CUPS_CFLAGS)
-pdftopdf_CXXFLAGS = -std=c++0x $(pdftopdf_CFLAGS)   # -std=c++11
+pdftopdf_CXXFLAGS = $(pdftopdf_CFLAGS)
 pdftopdf_LDADD = \
 	$(LIBQPDF_LIBS) \
 	$(CUPS_LIBS)

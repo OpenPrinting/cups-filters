@@ -52,7 +52,7 @@ AH_BOTTOM([
 # ===========================
 AC_PROG_CC
 AC_PROG_CXX
-AX_CXX_COMPILE_STDCXX([11],[noext],[mandatory])
+AX_CXX_COMPILE_STDCXX([17],[noext],[mandatory])
 AM_PROG_CC_C_O
 AM_ICONV
 AC_PROG_CPP
