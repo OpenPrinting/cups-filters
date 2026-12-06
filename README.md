@@ -381,13 +381,13 @@ interface.
 
     imagetopdf <job> <user> <title> <num-copies> <options> [<filename>]
 
-"imagetopdf" ignores <job> and <user>.
-<title> is appended into the PDF dictionary as /Title.
-<num-copies> specifies the number of document copies.
-<options> is a CUPS option list.
-<filename> is an input image file name.
+"imagetopdf" ignores `<job>` and `<user>`.
+`<title>` is appended into the PDF dictionary as /Title.
+`<num-copies>` specifies the number of document copies.
+`<options>` is a CUPS option list.
+`<filename>` is an input image file name.
 
-When omit the <filename>, "imagetopdf" reads an image file from stdin.
+When omit the `<filename>`, "imagetopdf" reads an image file from stdin.
 
 3. ENVIRONMENT VARIABLES
 
@@ -660,13 +660,13 @@ pdftopdf follows the usual CUPS filter calling conventions, i.e.
 
 together with the environment variables "PPD" and "CLASSIFICATION".
 
-When omitting <filename>, "pdftopdf" reads a PDF file from stdin.
+When omitting `<filename>`, "pdftopdf" reads a PDF file from stdin.
 Internally this will write the data to a temporary file, because
 the PDF format cannot be processed in a streaming fashion.
 
-<options> are delimited by space; boolean type CUPS options can be set
+`<options>` are delimited by space; boolean type CUPS options can be set
 by only adding the option key, other types are provided as
-pairs of key and value, <key>=<value>.
+pairs of key and value, `<key>=<value>`.
 
 pdftopdf processes the following standard command-line and/or PPD options:
 
@@ -787,7 +787,7 @@ This enables for hardware copy generation and device collate; e.g. with PJL:
     *JCLToPDFInterpreter: "@PJL ENTER LANGUAGE = PDF <0A>"
     *JCLEnd:             "<1B>%-12345X@PJL EOJ <0A><1B>%-12345X"
 
-For each marked option, the prefixed "pdftopdfJCL<option name>" keywords
+For each marked option, the prefixed `pdftopdfJCL<option name>` keywords
 can also be used to send raw JCL strings for that option.
 These keywords also include *pdftopdfJCLBegin and *pdftopdfJCLCopies,
 This allows the use of the same PPD for PDF- and PS-based workflows,
@@ -916,13 +916,13 @@ interface.
 
     pdftoraster <job> <user> <title> <num-copies> <options> [<filename>]
 
-"pdftoraster" ignores <job> and <user>.
-<title> is appended into the PDF dictionary as /Title.
-<num-copies> specifies the number of document copies.
-<options> is a CUPS option list.
-<filename> is an input PDF file name.
+"pdftoraster" ignores `<job>` and `<user>`.
+`<title>` is appended into the PDF dictionary as /Title.
+`<num-copies>` specifies the number of document copies.
+`<options>` is a CUPS option list.
+`<filename>` is an input PDF file name.
 
-When omit the <filename>, "pdftoraster" reads a PDF file from the stdin,
+When omit the `<filename>`, "pdftoraster" reads a PDF file from the stdin,
 and save it as a temporary file.
 
 
@@ -1236,7 +1236,7 @@ with
     <originaluri>:    The original URI, which your queue had before. Can 
                       be determined with "lpstat -v".
 
-All parameters, especially, <dd>, <att>, and <delay> have always to be
+All parameters, especially, `<dd>`, `<att>`, and `<delay>` have always to be
 specified, even if one of them is meaningless due to the setting of
 the others.
 
