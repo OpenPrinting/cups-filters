@@ -149,7 +149,7 @@ AC_SUBST(CUPS_SERVERBIN)
 # ========================
 # Check for libcupsfilters
 # ========================
-PKG_CHECK_MODULES([LIBCUPSFILTERS], [libcupsfilters])
+PKG_CHECK_MODULES([LIBCUPSFILTERS], [libcupsfilters >= 2.0.0])
 
 # Searchable PDF (OCR) output of gstopdf needs libcupsfilters 2.3 or newer
 AC_MSG_CHECKING([for searchable PDF (OCR) output in libcupsfilters])
@@ -181,7 +181,7 @@ AM_CONDITIONAL([HAVE_LIBJXL], [test "x$have_libjxl" = "xyes"])
 # ================
 # Check for libppd
 # ================
-PKG_CHECK_MODULES([LIBPPD], [libppd], [AC_DEFINE(HAVE_LIBPPD, 1, [Have LIBPPD?])], [AC_MSG_RESULT([not found])])
+PKG_CHECK_MODULES([LIBPPD], [libppd >= 2.0.0], [AC_DEFINE(HAVE_LIBPPD, 1, [Have LIBPPD?])], [AC_MSG_RESULT([not found])])
 
 # ======================
 # Check system functions
