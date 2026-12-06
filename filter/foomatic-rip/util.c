@@ -1086,6 +1086,18 @@ dstrreplace(dstr_t *ds,
 
   dstrcpy(copy, ds->data);
 
+  // "start" is an offset into the string, but this function also returns -1
+  // when the needle was not found, and a caller that threads one call's
+  // result into the next one -- build_foomatic_custom_command() does, for a
+  // custom page size -- passes that -1 straight back in.  Reading
+  // &copy->data[start] would then start outside the allocation, and a match
+  // before the buffer would make p - copy->data negative, which dstrncpy()
+  // takes as a length.  Clamp it, the way dstrinsert() clamps its index.
+  if (start < 0)
+    start = 0;
+  else if ((size_t)start > copy->len)
+    start = (int)copy->len;
+
   if ((p = strstr(&copy->data[start], find)))
   {
     dstrncpy(ds, copy->data, p - copy->data);
