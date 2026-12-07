@@ -237,6 +237,23 @@ sgiOpenFile(FILE *file,			/* I - File to open */
         getlong(sgip->file);		/* Minimum pixel */
         getlong(sgip->file);		/* Maximum pixel */
 
+       /*
+        * Validate the header before allocating anything.  The values come
+        * from an untrusted file: zsize == 0 makes the table pointer array
+        * empty while table[0] is still written below, and a large
+        * ysize * zsize overflows the calloc() size.  The image reader in
+        * image-sgi.c handles at most 4 channels (rows[4]).
+        */
+
+        if (sgip->xsize < 1 || sgip->ysize < 1 ||
+            sgip->zsize < 1 || sgip->zsize > 4 ||
+            sgip->bpp < 1 || sgip->bpp > 2 ||
+            sgip->comp < SGI_COMP_NONE || sgip->comp > SGI_COMP_ARLE)
+        {
+          free(sgip);
+          return (NULL);
+        }
+
         if (sgip->comp)
         {
          /*
@@ -251,7 +268,7 @@ sgiOpenFile(FILE *file,			/* I - File to open */
 	    return (NULL);
 	  }
 
-          if ((sgip->table[0] = calloc(sgip->ysize * sgip->zsize,
+          if ((sgip->table[0] = calloc((size_t)sgip->ysize * (size_t)sgip->zsize,
 	                               sizeof(long))) == NULL)
           {
 	    free(sgip->table);
