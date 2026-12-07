@@ -168,9 +168,11 @@ check_PROGRAMS += \
 	testcmyk \
 	testdither \
 	testimage \
-	testrgb
+	testrgb \
+	testsgi
 TESTS = \
-	testdither
+	testdither \
+	testsgi
 #	testcmyk # fails as it opens some image.ppm which is nowerhe to be found.
 #	testimage # requires also some ppm file as argument
 #	testrgb # same error
@@ -251,6 +253,12 @@ testdither_SOURCES = \
 testdither_LDADD = \
 	libcupsfilters.la \
 	-lm
+
+testsgi_SOURCES = \
+	cupsfilters/testsgi.c \
+	cupsfilters/image-sgi.h
+testsgi_LDADD = \
+	libcupsfilters.la
 
 testimage_SOURCES = \
 	cupsfilters/testimage.c \
