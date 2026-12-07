@@ -66,10 +66,10 @@ cf_dither_t	*DitherStates[6];	// Dither state tables
 int		PrinterPlanes,		// Number of color planes
 		SeedInvalid,		// Contents of seed buffer invalid?
 		DotBits[6],		// Number of bits per color
-		DotBufferSizes[6],	// Size of one row of color dots
-		DotBufferSize,		// Size of complete line
 		OutputFeed,		// Number of lines to skip
 		Page;			// Current page number
+size_t		DotBufferSizes[6],	// Size of one row of color dots
+		DotBufferSize;		// Size of complete line
 pcl_output_t	OutputMode;		// Output mode - see OUTPUT_ consts
 const int	ColorOrders[7][7] =	// Order of color planes
 		{
@@ -926,7 +926,7 @@ StartPage(cf_filter_data_t      *data,	// I - filter data
 
     for (plane = 0, DotBufferSize = 0; plane < PrinterPlanes; plane ++)
     {
-      DotBufferSizes[plane] = (header->cupsWidth + 7) / 8 * DotBits[plane];
+      DotBufferSizes[plane] = ((size_t)header->cupsWidth + 7) / 8 * (size_t)DotBits[plane];
       DotBufferSize         += DotBufferSizes[plane];
     }
 
@@ -945,7 +945,7 @@ StartPage(cf_filter_data_t      *data,	// I - filter data
   // wrap to a small value, leaving CompBuffer far smaller than the up-to-2x
   // data OutputLine()/CompressData() later writes into it (heap overflow).
   // rastertoescpx.c already guards its own compression buffer this way.
-  if (DotBufferSize < 0 || (size_t)DotBufferSize > SIZE_MAX / 4)
+  if (DotBufferSize > SIZE_MAX / 4)
   {
     fputs("ERROR: Invalid compression buffer size\n", stderr);
     exit(1);
