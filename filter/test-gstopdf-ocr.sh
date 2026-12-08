@@ -72,7 +72,13 @@ showpage
 EOF
 "${GS}" -q -dSAFER -dNOPAUSE -dBATCH -sDEVICE=pdfimage8 -r300 \
   -sOutputFile="${INPUT}" "${WORKDIR}/scan.ps"
-if pdftotext "${INPUT}" - | grep OPENPRINTING >/dev/null; then
+# Under QEMU emulation (armv7) Ghostscript writes a damaged PDF here, which
+# is not what this test is about
+pdfinfo "${INPUT}" > "${WORKDIR}/input-info" 2>&1 || true
+grep -i "error" "${WORKDIR}/input-info" >/dev/null ||
+  ! grep "^Pages: *1$" "${WORKDIR}/input-info" >/dev/null &&
+  skip "Ghostscript could not produce a usable test input"
+if pdftotext "${INPUT}" - 2>/dev/null | grep OPENPRINTING >/dev/null; then
   fail "test input unexpectedly contains extractable text"
 fi
 
