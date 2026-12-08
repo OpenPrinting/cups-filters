@@ -1553,6 +1553,57 @@ ppdCreateFromIPP (char         *buffer,          /* I - Filename buffer */
 			   color, duplex, NULL, NULL, NULL, NULL);
 }
 
+
+/*
+ * 'ppd_escape_string()' - Escape a value for safe embedding inside a
+ *                         PPD double-quoted string.
+ *
+ * PPD directives use the syntax `*Keyword: "value"`.  A raw newline,
+ * unescaped double-quote, or backslash inside `value` allows the value
+ * to break out of its containing string and be re-interpreted as new
+ * PPD directives by a downstream PPD parser.  Every callsite that
+ * embeds an untrusted IPP string attribute (such as
+ * printer-make-and-model) into a quoted PPD directive must run through
+ * this function first.
+ */
+
+static size_t                                    /* O - Bytes written */
+ppd_escape_string(char       *out,               /* I - Output buffer */
+                  size_t      out_size,          /* I - Size of output buffer */
+                  const char *in)                /* I - Input string */
+{
+  size_t oi = 0;
+  const unsigned char *p;
+
+  if (!out || out_size == 0)
+    return (0);
+  if (!in)
+  {
+    out[0] = '\0';
+    return (0);
+  }
+
+  for (p = (const unsigned char *)in; *p && oi + 2 < out_size; p ++)
+  {
+    unsigned char c = *p;
+
+    if (c == '\\' || c == '"')
+    {
+      if (oi + 3 >= out_size)
+        break;
+      out[oi ++] = '\\';
+      out[oi ++] = c;
+    }
+    else if (c == '\n' || c == '\r' || (c < 0x20 && c != '\t'))
+      out[oi ++] = ' ';
+    else
+      out[oi ++] = c;
+  }
+  out[oi] = '\0';
+  return (oi);
+}
+
+
 /*
  * 'ppdCreateFromIPP2()' - Create a PPD file describing the capabilities
  *                         of an IPP printer.
@@ -1721,12 +1772,16 @@ ppdCreateFromIPP2(char         *buffer,          /* I - Filename buffer */
   else
     model = make;
 
-  cupsFilePrintf(fp, "*Manufacturer: \"%s\"\n", make);
-  cupsFilePrintf(fp, "*ModelName: \"%s %s\"\n", make, model);
-  cupsFilePrintf(fp, "*Product: \"(%s %s)\"\n", make, model);
+  char make_esc[512], model_esc[512];
+  ppd_escape_string(make_esc, sizeof(make_esc), make);
+  ppd_escape_string(model_esc, sizeof(model_esc), model);
+
+  cupsFilePrintf(fp, "*Manufacturer: \"%s\"\n", make_esc);
+  cupsFilePrintf(fp, "*ModelName: \"%s %s\"\n", make_esc, model_esc);
+  cupsFilePrintf(fp, "*Product: \"(%s %s)\"\n", make_esc, model_esc);
   cupsFilePrintf(fp, "*NickName: \"%s %s, %sdriverless, cups-filters %s\"\n",
-		 make, model, (is_fax ? "Fax, " : ""), VERSION);
-  cupsFilePrintf(fp, "*ShortNickName: \"%s %s\"\n", make, model);
+		 make_esc, model_esc, (is_fax ? "Fax, " : ""), VERSION);
+  cupsFilePrintf(fp, "*ShortNickName: \"%s %s\"\n", make_esc, model_esc);
 
   /* Which is the default output bin? */
   if ((attr = ippFindAttribute(response, "output-bin-default", IPP_TAG_ZERO))
