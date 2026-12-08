@@ -63,7 +63,11 @@ cmd_deps() {
 		libusb-1.0-0-dev zlib1g-dev libqpdf-dev libexif-dev liblcms2-dev \
 		libfontconfig1-dev libfreetype6-dev libcairo2-dev libjpeg-dev libpng-dev \
 		libtiff-dev libjxl-dev libpoppler-cpp-dev libdbus-1-dev libopenjp2-7-dev \
-		mupdf-tools poppler-utils ghostscript
+		mupdf-tools poppler-utils ghostscript \
+		tesseract-ocr-eng tesseract-ocr-deu
+	# The Tesseract language data lets test-gstopdf-ocr.sh run on the source
+	# legs (libcupsfilters with OCR output); the distro Ghostscript already
+	# has the pdfocr8 device.
 	# Per-leg: on system-2x the distro libcupsfilters/libppd are used (installed
 	# by cmd_libcupsfilters/cmd_libppd); on the source legs those functions
 	# remove the distro packages and build from master.  So nothing is removed
