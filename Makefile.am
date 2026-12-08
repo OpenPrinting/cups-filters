@@ -168,10 +168,12 @@ check_PROGRAMS += \
 	testcmyk \
 	testdither \
 	testimage \
+	testppdgen \
 	testrgb \
 	testsgi
 TESTS = \
 	testdither \
+	testppdgen \
 	testsgi
 #	testcmyk # fails as it opens some image.ppm which is nowerhe to be found.
 #	testimage # requires also some ppm file as argument
@@ -259,6 +261,13 @@ testsgi_SOURCES = \
 	cupsfilters/image-sgi.h
 testsgi_LDADD = \
 	libcupsfilters.la
+
+testppdgen_SOURCES = \
+	cupsfilters/testppdgen.c \
+	cupsfilters/ppdgenerator.h
+testppdgen_LDADD = \
+	libcupsfilters.la \
+	$(CUPS_LIBS)
 
 testimage_SOURCES = \
 	cupsfilters/testimage.c \
