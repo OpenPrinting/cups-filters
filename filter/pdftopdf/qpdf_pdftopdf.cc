@@ -47,7 +47,11 @@ double getUserUnit(QPDFObjectHandle page) // {{{
   if (!page.hasKey("/UserUnit")) {
     return 1.0;
   }
-  return page.getKey("/UserUnit").getNumericValue();
+  double val = page.getKey("/UserUnit").getNumericValue();
+  if (!(val > 0.0)) {
+    throw std::runtime_error("Invalid /UserUnit value: " + QUtil::double_to_string(val));
+  }
+  return val;
 }
 // }}}
 

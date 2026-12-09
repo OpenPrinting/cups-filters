@@ -582,8 +582,8 @@ void getParameters(ppd_file_t *ppd,int num_options,cups_option_t *options,Proces
   }
   param.bookSignature=-1;
   if (optGetInt("booklet-signature",num_options,options,&param.bookSignature)) {
-    if (param.bookSignature==0) {
-      error("Unsupported booklet-signature value, using booklet-signature=-1 (all)!",val);
+    if (param.bookSignature==0 || (param.bookSignature>0 && param.bookSignature%4!=0)) {
+      error("Unsupported booklet-signature value %d, using booklet-signature=-1 (all)!",param.bookSignature);
       param.bookSignature=-1;
     }
   }

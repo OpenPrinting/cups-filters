@@ -1,6 +1,7 @@
 #include "pptypes.h"
 #include <utility>
 #include <stdio.h>
+#include <stdexcept>
 #include <assert.h>
 
 void Position_dump(Position pos) // {{{
@@ -137,7 +138,9 @@ void PageRect::scale(float mult) // {{{
   if (mult==1.0) {
     return;
   }
-  assert(mult!=0.0);
+  if (!(mult>0.0) || std::isnan(mult) || std::isinf(mult)) {
+    throw std::invalid_argument("Invalid scale factor");
+  }
 
   bottom*=mult;
   left*=mult;
