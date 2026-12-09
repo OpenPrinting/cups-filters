@@ -22,6 +22,9 @@
 #include <ctype.h>
 #include <stdarg.h>
 #include <libgen.h>
+#include <errno.h>
+#include <limits.h>
+#include <sys/stat.h>
 
 
 static int parse_line(char *line, char **key, char **value)
@@ -109,20 +112,67 @@ static unsigned parse_show(char *s)
 
 static char * template_path(const char *name)
 {
-    char *datadir, *result;
+    char real_datadir[PATH_MAX];
+    char datadir_buf[PATH_MAX];
+    char full_path[PATH_MAX];
+    char real_template[PATH_MAX];
+    const char *env, *resolved_datadir;
+    struct stat st;
+    size_t dlen;
 
-    if (name[0] == '/')
-        return strdup(name);
+    if (!name || !name[0]) {
+        fprintf(stderr, "ERROR: bannertopdf: Empty template name specified.\n");
+        return NULL;
+    }
 
-    if ((datadir = getenv("CUPS_DATADIR")) == NULL) {
-        result = malloc(strlen(BANNERTOPDF_DATADIR) + strlen(name) + 2);
-        sprintf(result, "%s/%s", BANNERTOPDF_DATADIR, name);
+    if (name[0] == '/' || strchr(name, '/') != NULL || strchr(name, '\\') != NULL ||
+        strcmp(name, ".") == 0 || strcmp(name, "..") == 0) {
+        fprintf(stderr, "ERROR: bannertopdf: Invalid template name \"%s\".\n", name);
+        return NULL;
+    }
+
+    if ((env = getenv("CUPS_DATADIR")) != NULL && env[0]) {
+        if (snprintf(datadir_buf, sizeof(datadir_buf), "%s/data", env) >= (int)sizeof(datadir_buf)) {
+            fprintf(stderr, "ERROR: bannertopdf: Template directory path too long.\n");
+            return NULL;
+        }
+        resolved_datadir = datadir_buf;
     } else {
-        result = malloc(strlen(datadir) + strlen(name) + 7);
-        sprintf(result, "%s/data/%s", datadir, name);
-    }  
+        resolved_datadir = BANNERTOPDF_DATADIR;
+    }
 
-    return result;
+    if (realpath(resolved_datadir, real_datadir) == NULL) {
+        fprintf(stderr, "ERROR: bannertopdf: Template directory \"%s\" not found: %s\n",
+                resolved_datadir, strerror(errno));
+        return NULL;
+    }
+
+    if (snprintf(full_path, sizeof(full_path), "%s/%s", real_datadir, name) >= (int)sizeof(full_path)) {
+        fprintf(stderr, "ERROR: bannertopdf: Template path too long.\n");
+        return NULL;
+    }
+
+    if (realpath(full_path, real_template) == NULL) {
+        fprintf(stderr, "ERROR: bannertopdf: Template file \"%s\" not found in \"%s\": %s\n",
+                name, real_datadir, strerror(errno));
+        return NULL;
+    }
+
+    dlen = strlen(real_datadir);
+    if (strncmp(real_template, real_datadir, dlen) != 0 ||
+        real_template[dlen] != '/') {
+        fprintf(stderr, "ERROR: bannertopdf: Template \"%s\" resolves outside template directory.\n",
+                name);
+        return NULL;
+    }
+
+    if (stat(real_template, &st) != 0 || !S_ISREG(st.st_mode)) {
+        fprintf(stderr, "ERROR: bannertopdf: Template \"%s\" is not a regular file.\n",
+                name);
+        return NULL;
+    }
+
+    return strdup(real_template);
 }
 
 
@@ -160,8 +210,15 @@ banner_t * banner_new_from_file(const char *filename,
             continue;
         }
 
-        if (!strcasecmp(key, "template"))
+        if (!strcasecmp(key, "template")) {
+            free(banner->template_file);
             banner->template_file = template_path(value);
+            if (!banner->template_file) {
+                banner_free(banner);
+                banner = NULL;
+                goto out;
+            }
+        }
         else if (!strcasecmp(key, "header"))
             banner->header = strdup(value);
         else if (!strcasecmp(key, "footer"))
@@ -188,8 +245,13 @@ banner_t * banner_new_from_file(const char *filename,
     }
 
     /* load default template if none was specified */
-    if (!banner->template_file)
-        banner->template_file = template_path ("default.pdf");
+    if (!banner->template_file) {
+        banner->template_file = template_path("default.pdf");
+        if (!banner->template_file) {
+            banner_free(banner);
+            banner = NULL;
+        }
+    }
 
 out:
     free(line);

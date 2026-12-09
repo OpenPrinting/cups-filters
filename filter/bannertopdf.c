@@ -201,26 +201,30 @@ static void info_line_time(FILE *s,
 {
     char buf[40];
     time_t time;
+    struct tm *tm;
 
     if (timestamp) {
         time = (time_t)atoll(timestamp);
-        strftime(buf, sizeof buf, "%c", localtime(&time));
-        info_line(s, key, buf);
+        if ((tm = localtime(&time)) != NULL && strftime(buf, sizeof buf, "%c", tm) > 0) {
+            info_line(s, key, buf);
+            return;
+        }
     }
-    else
-        info_line(s, key, "unknown");
+    info_line(s, key, "unknown");
 }
 
 static const char *human_time(const char *timestamp)
 {
     time_t time;
+    struct tm *tm;
     int size = sizeof(char) * 40;
     char *buf = malloc(size);
     strcpy(buf, "unknown");
 
     if (timestamp) {
         time = (time_t)atoll(timestamp);
-        strftime(buf, size, "%c", localtime(&time));
+        if ((tm = localtime(&time)) != NULL)
+            strftime(buf, size, "%c", tm);
     }
 
     return buf;
@@ -354,11 +358,14 @@ opt_t *get_known_opts(
     return opt;
 }
 
+#define MAX_BANNER_COPIES 1000
+
 static int generate_banner_pdf(banner_t *banner,
                                ppd_file_t *ppd,
                                const char *jobid,
                                const char *user,
                                const char *jobtitle,
+                               const char *nr_copies,
                                int noptions,
                                cups_option_t *options)
 {
@@ -371,6 +378,7 @@ static int generate_banner_pdf(banner_t *banner,
     float page_scale;
     ppd_attr_t *attr;
     unsigned copies;
+    int ncopies;
 #ifndef HAVE_OPEN_MEMSTREAM
     struct stat st;
 #endif
@@ -506,7 +514,12 @@ static int generate_banner_pdf(banner_t *banner,
         pdf_prepend_stream(doc, 1, buf, len);
     }
 
-    copies = get_int_option("number-up", noptions, options, 1);
+    ncopies = get_int_option("copies", noptions, options, atoi(nr_copies));
+    if (ncopies < 1)
+        ncopies = 1;
+    else if (ncopies > MAX_BANNER_COPIES)
+        ncopies = MAX_BANNER_COPIES;
+    copies = (unsigned)ncopies;
     if (duplex_marked(ppd, noptions, options))
         copies *= 2;
 
@@ -565,6 +578,7 @@ int main(int argc, char *argv[])
                               argv[1],
                               argv[2],
                               argv[3],
+                              argv[4],
                               noptions,
                               options);
 
