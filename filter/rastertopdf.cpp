@@ -1115,8 +1115,9 @@ int add_pdf_page(struct pdf_info * info, int pagen, unsigned width,
     try {
         finish_page(info); // any active
 
-        prepare_pdf_page(info, width, height, bpl, bpp, 
-                         bpc, render_intent, color_space);
+        if (prepare_pdf_page(info, width, height, bpl, bpp,
+                             bpc, render_intent, color_space) != 0)
+            return 1;
 
         if (info->line_bytes == 0 ||
             info->height > (std::numeric_limits<unsigned>::max() / info->line_bytes)) {
@@ -1220,6 +1221,9 @@ int convert_raster(cups_raster_t *ras, unsigned width, unsigned height,
     int i;
     unsigned cur_line = 0;
     unsigned char *PixelBuffer, *ptr = NULL, *buff;
+
+    if (!conversion_function || !bit_function)
+      return 1;
 
     if (bpl <= 0 || info->line_bytes == 0)
       return 1;
