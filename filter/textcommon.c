@@ -467,6 +467,8 @@ static char *code_keywords[] =	/* List of known C/C++ keywords... */
 
 static int	compare_keywords(const void *, const void *);
 static int	getutf8(FILE *fp);
+static void	bold_keyword(lchar_t *row, int keycol, int column,
+			     int offset, int width);
 
 
 /*
@@ -747,12 +749,8 @@ TextMain(const char *name,	/* I - Name of filter */
 	      */
 
 	      i = page_column * (ColumnWidth + ColumnGutter);
-
-	      while (keycol < column)
-	      {
-	        Page[line][keycol + i].attr |= ATTR_BOLD;
-		keycol ++;
-	      }
+	      bold_keyword(Page[line], keycol, column, i, ColumnWidth);
+	      keycol = column;
 	    }
 	  }
 
@@ -819,12 +817,8 @@ TextMain(const char *name,	/* I - Name of filter */
 	      */
 
 	      i = page_column * (ColumnWidth + ColumnGutter);
-
-	      while (keycol < column)
-	      {
-	        Page[line][keycol + i].attr |= ATTR_BOLD;
-		keycol ++;
-	      }
+	      bold_keyword(Page[line], keycol, column, i, ColumnWidth);
+	      keycol = column;
 	    }
 	  }
 
@@ -879,12 +873,8 @@ TextMain(const char *name,	/* I - Name of filter */
 	      */
 
 	      i = page_column * (ColumnWidth + ColumnGutter);
-
-	      while (keycol < column)
-	      {
-	        Page[line][keycol + i].attr |= ATTR_BOLD;
-		keycol ++;
-	      }
+	      bold_keyword(Page[line], keycol, column, i, ColumnWidth);
+	      keycol = column;
 	    }
 	  }
 
@@ -987,12 +977,8 @@ TextMain(const char *name,	/* I - Name of filter */
 		*/
 
 	        i = page_column * (ColumnWidth + ColumnGutter);
-
-		while (keycol < column)
-		{
-	          Page[line][keycol + i].attr |= ATTR_BOLD;
-		  keycol ++;
-		}
+	        bold_keyword(Page[line], keycol, column, i, ColumnWidth);
+	        keycol = column;
 	      }
 	    }
 
@@ -1196,6 +1182,29 @@ TextMain(const char *name,	/* I - Name of filter */
   free(Page[0]);
   free(Page);
   return (0);
+}
+
+
+/*
+ * 'bold_keyword()' - Put the keyword at "keycol" in boldface.
+ *
+ * The "column" counter is only kept inside the width of a text column while
+ * lines are being wrapped, so with "wrap=off" it can grow past the end of the
+ * column.  Clip the range to the column before using it as an index.
+ */
+
+static void
+bold_keyword(lchar_t *row,		/* I - Row of characters */
+             int      keycol,		/* I - First column of keyword */
+             int      column,		/* I - Column after keyword */
+             int      offset,		/* I - Offset of the text column */
+             int      width)		/* I - Width of the text column */
+{
+  int	i;				/* Looping var */
+
+
+  for (i = keycol; i < column && i < width; i ++)
+    row[offset + i].attr |= ATTR_BOLD;
 }
 
 
