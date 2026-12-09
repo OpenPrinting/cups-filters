@@ -122,10 +122,9 @@ PDFTOPDF_Processor *PDFTOPDF_Factory::processor()
 // empty pages must be added for output values >=numPages
 std::vector<int> bookletShuffle(int numPages,int signature) // {{{
 {
-  if (signature<0) {
+  if (signature<=0 || signature%4!=0) {
     signature=(numPages+3)&~0x3;
   }
-  assert(signature%4==0);
 
   std::vector<int> ret;
   ret.reserve(numPages+signature-1);
