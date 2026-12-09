@@ -360,13 +360,19 @@ void modify_pdf_color(struct pdf_info * info, int bpp, int bpc, convertFunction 
 {
     unsigned old_bpp = info->bpp;
     unsigned old_bpc = info->bpc;
-    double old_ncolor = old_bpp/old_bpc;
+    unsigned old_ncolor = old_bpp / old_bpc;
 
     unsigned old_line_bytes = info->line_bytes;
 
-    double new_ncolor = (bpp/bpc);
+    unsigned new_ncolor = bpp / bpc;
+    unsigned long long scaled_bytes = ((unsigned long long)old_line_bytes * new_ncolor) / old_ncolor;
+    unsigned long long min_bytes = ((unsigned long long)info->width * bpp + 7) / 8;
+    unsigned long long out_bytes = scaled_bytes > min_bytes ? scaled_bytes : min_bytes;
 
-    info->line_bytes = (unsigned)old_line_bytes*(new_ncolor/old_ncolor);
+    if (out_bytes > std::numeric_limits<unsigned>::max())
+      die("Page too big");
+
+    info->line_bytes = (unsigned)out_bytes;
     info->bpp = bpp;
     info->bpc = bpc;
     conversion_function = fn; 
@@ -1093,13 +1099,27 @@ int add_pdf_page(struct pdf_info * info, int pagen, unsigned width,
 		 unsigned height, int bpp, int bpc, int bpl, std::string render_intent,
 		 cups_cspace_t color_space, unsigned xdpi, unsigned ydpi)
 {
+    if (width == 0 || height == 0 || bpp <= 0 || bpc <= 0 || bpp < bpc || bpl <= 0) {
+        fprintf(stderr, "ERROR: Invalid raster page header dimensions or depth.\n");
+        return 1;
+    }
+
+    unsigned long long min_bpl = ((unsigned long long)width * (unsigned)bpp + 7) / 8;
+    if (min_bpl > (unsigned long long)(unsigned)bpl) {
+        fprintf(stderr,
+                "ERROR: Raster cupsBytesPerLine (%d) is smaller than required (%llu) for width %u and %d bpp.\n",
+                bpl, min_bpl, width, bpp);
+        return 1;
+    }
+
     try {
         finish_page(info); // any active
 
         prepare_pdf_page(info, width, height, bpl, bpp, 
                          bpc, render_intent, color_space);
 
-        if (info->height > (std::numeric_limits<unsigned>::max() / info->line_bytes)) {
+        if (info->line_bytes == 0 ||
+            info->height > (std::numeric_limits<unsigned>::max() / info->line_bytes)) {
             die("Page too big");
         }
         if (info->outformat == OUTPUT_FORMAT_PDF)
@@ -1201,8 +1221,17 @@ int convert_raster(cups_raster_t *ras, unsigned width, unsigned height,
     unsigned cur_line = 0;
     unsigned char *PixelBuffer, *ptr = NULL, *buff;
 
-    PixelBuffer = (unsigned char *)malloc(bpl);
-    buff = (unsigned char *)malloc(info->line_bytes);
+    if (bpl <= 0 || info->line_bytes == 0)
+      return 1;
+
+    PixelBuffer = (unsigned char *)calloc(1, (size_t)bpl);
+    buff = (unsigned char *)calloc(1, (size_t)info->line_bytes);
+    if (!PixelBuffer || !buff)
+    {
+      free(buff);
+      free(PixelBuffer);
+      return 1;
+    }
 
     do
     {
@@ -1215,7 +1244,7 @@ int convert_raster(cups_raster_t *ras, unsigned width, unsigned height,
 	{
 	  // Swap byte pairs for endianess (cupsRasterReadPixels() switches
 	  // from Big Endian back to the system's Endian)
-	  for (i = bpl, ptr = PixelBuffer; i > 0; i -= 2, ptr += 2)
+	  for (i = bpl, ptr = PixelBuffer; i >= 2; i -= 2, ptr += 2)
 	  {
 	    unsigned char swap = *ptr;
 	    *ptr = *(ptr + 1);
