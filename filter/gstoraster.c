@@ -649,10 +649,12 @@ count_pages(char* filename, GsDocType doc_type) {
   char gscommand[65536];
   char output[31] = "";
   size_t bytes;
-  /* Ghostscript runs too long while printing PDF fikes converted from
+  /* Ghostscript runs too long while printing PDF files converted from
      djvu files. Using -dDEVICEWIDTHPOINTS=1 -dDEVICEHEIGHTPOINTS=1
-     solves the problem */
-  snprintf(gscommand, 65536, "%s -q -dNOPAUSE -dBATCH -sDEVICE=bbox -dDEVICEWIDTHPOINTS=1 -dDEVICEHEIGHTPOINTS=1 %s 2>&1 | grep -c HiResBoundingBox",
+     solves the problem. The bbox device renders at 4000 dpi by default,
+     which takes minutes for large images on slow machines; we only count
+     pages here, so render at 300 dpi. */
+  snprintf(gscommand, 65536, "%s -q -dNOPAUSE -dBATCH -sDEVICE=bbox -r300 -dDEVICEWIDTHPOINTS=1 -dDEVICEHEIGHTPOINTS=1 %s 2>&1 | grep -c HiResBoundingBox",
       CUPS_GHOSTSCRIPT, filename);
 
   FILE *pd = popen(gscommand, "r");
