@@ -378,7 +378,6 @@ void _print_ps(stream_t *stream)
                     nonpslines++;
                     if (maxlines == nonpslines)
                         maxlines ++;
-                    jobhasjcl = 1;
 
                     if (nonpslines > maxlinestopsstart) {
                         /* This is not a PostScript job, abort it */
