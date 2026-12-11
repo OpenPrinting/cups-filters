@@ -808,7 +808,7 @@ _print_ps(stream_t *stream)
 	    }
 	  }
 	  else if (nestinglevel == 0 && !ignorepageheader &&
-		   startswith(line->data, "%%BeginPageSetup"))
+		   startswith(line->data, "%%EndPageSetup"))
 	  {
 	    // End of the page header, the page is ready to be printed
 	    _log("Found: %%%%EndPageSetup\n");
