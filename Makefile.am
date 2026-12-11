@@ -245,7 +245,8 @@ TESTS = \
 	test-rastertoescpx-page-size \
 	filter/test-gstopdf-ocr.sh \
 	filter/test-foomatic-rip-cmdline-hash.sh \
-	filter/test-foomatic-rip-feature-comments.sh
+	filter/test-foomatic-rip-feature-comments.sh \
+	filter/test-foomatic-rip-page-setup.sh
 
 # Not reliable bash script
 #TESTS += filter/test.sh
@@ -256,6 +257,7 @@ EXTRA_DIST += \
 	filter/test-gstopdf-ocr.sh \
 	filter/test-foomatic-rip-cmdline-hash.sh \
 	filter/test-foomatic-rip-feature-comments.sh \
+	filter/test-foomatic-rip-page-setup.sh \
 	filter/test-rastertopclx-format-string.c \
 	filter/test-rastertoescpx-page-size.c
 
