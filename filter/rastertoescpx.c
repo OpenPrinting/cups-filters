@@ -960,7 +960,7 @@ StartPage(ppd_file_t         *ppd,	// I - PPD file
 
   if (DotRowCount < 1 || DotRowStep < 1 ||
       DotRowCount > INT_MAX / DotRowStep ||
-      ((DotRowCount > 1 || DotRowStep > 1) &&
+      ((DotRowCount > 1 || DotRowStep > 1 || DotColStep > 1) &&
        ((size_t)DotColStep > sizeof(DotBands) / sizeof(DotBands[0]) ||
         (size_t)DotRowStep >
             sizeof(DotBands) / sizeof(DotBands[0]) / (size_t)DotColStep)))
@@ -990,7 +990,7 @@ StartPage(ppd_file_t         *ppd,	// I - PPD file
 
   fprintf(stderr, "DEBUG: model_number = %x\n", ppd->model_number);
 
-  if (DotRowMax > 1)
+  if (DotRowMax > 1 || DotColStep > 1)
   {
     //
     // Compute offsets for the color jets on the print head...
@@ -1247,7 +1247,7 @@ EndPage(ppd_file_t         *ppd,	// I - PPD file
   // Output the last bands of print data as necessary...
   //
 
-  if (DotRowMax > 1)
+  if (DotRowMax > 1 || DotColStep > 1)
   {
     //
     // Move the remaining bands to the used or avail lists...
@@ -1806,7 +1806,7 @@ ProcessLine(ppd_file_t         *ppd,	// I - PPD file
     cfDitherLine(DitherStates[plane], DitherLuts[plane], InputBuffer + plane,
                    PrinterPlanes, OutputBuffers[plane]);
 
-    if (DotRowMax == 1)
+    if (DotRowMax == 1 && DotColStep == 1)
     {
       //
       // Handle microweaved output...
@@ -1915,7 +1915,7 @@ ProcessLine(ppd_file_t         *ppd,	// I - PPD file
     }
   }
 
-  if (DotRowMax == 1)
+  if (DotRowMax == 1 && DotColStep == 1)
     OutputFeed ++;
 }
 
