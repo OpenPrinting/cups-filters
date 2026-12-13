@@ -28,6 +28,7 @@ static int	check_make_model(const char *name, const char *make_model,
 		                 const char *must_contain,
 		                 const char *must_not_contain);
 static int	check_wrong_tag_output_bin(void);
+static int	check_strings_uri_dev_zero(void);
 static char	*slurp_file(const char *path);
 
 
@@ -75,6 +76,7 @@ main(void)
       NULL);
 
   failures += check_wrong_tag_output_bin();
+  failures += check_strings_uri_dev_zero();
 
   return (failures ? 1 : 0);
 }
@@ -175,6 +177,40 @@ check_wrong_tag_output_bin(void)
   unlink(ppdpath);
   ippDelete(resp);
   printf("PASS: wrong-tag output-bin-default handled without crash\n");
+  return (0);
+}
+
+
+/*
+ * 'check_strings_uri_dev_zero()' - Ensure printer-strings-uri=/dev/zero
+ *                                  is rejected without hanging.
+ */
+
+static int				/* O - 0 on success, 1 on failure */
+check_strings_uri_dev_zero(void)
+{
+  ipp_t	*resp;				/* IPP response */
+  char	ppdpath[1024];			/* Generated PPD path */
+
+
+  resp = ippNew();
+  ippAddString(resp, IPP_TAG_PRINTER, IPP_TAG_TEXT,
+               "printer-make-and-model", NULL, "HP LaserJet Pro");
+  ippAddString(resp, IPP_TAG_PRINTER, IPP_TAG_MIMETYPE,
+               "document-format-supported", NULL, "application/pdf");
+  ippAddString(resp, IPP_TAG_PRINTER, IPP_TAG_URI,
+               "printer-strings-uri", NULL, "/dev/zero");
+
+  if (!ppdCreateFromIPP(ppdpath, sizeof(ppdpath), resp, NULL, NULL, 0, 0))
+  {
+    fprintf(stderr, "FAIL: printer-strings-uri=/dev/zero: ppdCreateFromIPP() returned NULL\n");
+    ippDelete(resp);
+    return (1);
+  }
+
+  unlink(ppdpath);
+  ippDelete(resp);
+  printf("PASS: printer-strings-uri=/dev/zero rejected without hanging\n");
   return (0);
 }
 
