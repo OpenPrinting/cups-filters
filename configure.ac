@@ -78,9 +78,8 @@ AC_SUBST(FONTDIR)
 # =====================================
 # CUPS provides cups-config only up to 2.4.x.  CUPS 2.5.x ships cups.pc and
 # libcups3 ships cups3.pc, both having dropped cups-config.  Detect CUPS via
-# pkg-config first (cups3, then cups) and fall back to cups-config, deriving
-# the install locations from the pkg-config prefix.  cups-config can still be
-# forced with --with-cups-config=PATH.
+# pkg-config first (cups3, then cups) and fall back to cups-config.
+# cups-config can still be forced with --with-cups-config=PATH.
 AC_ARG_WITH([cups-config],
 	[AS_HELP_STRING([--with-cups-config=path], [Specify path to cups-config executable.])],
 	[with_cups_config="$withval"],
@@ -120,17 +119,30 @@ AS_IF([test "x$with_cups_config" = "xsystem" && $PKG_CONFIG --exists cups3], [
 AC_SUBST(CUPS_CFLAGS)
 AC_SUBST(CUPS_LIBS)
 
-# Install locations: derived from the pkg-config prefix for source CUPS, or
-# from cups-config for 2.4.x.
+# Install locations: taken from the .pc file (cups.pc of CUPS 2.4.x and
+# newer exports cups_datadir, cups_serverbin and cups_serverroot, cups3.pc
+# only cups_serverroot), anything missing is derived from the prefix.  They
+# are run-time paths, so PKG_CONFIG_SYSROOT_DIR is cleared, as pkgconf would
+# prefix them with the sysroot when cross-compiling.  Without a .pc file
+# they come from cups-config.
 AS_IF([test -n "$cups_pc"], [
-	cups_prefix="$($PKG_CONFIG --variable=prefix $cups_pc)"
-	CUPS_DATADIR="$cups_prefix/share/cups"
-	AS_IF([test "x$cups_prefix" = "x/usr"], [
-		CUPS_SERVERROOT="/etc/cups"
-	], [
-		CUPS_SERVERROOT="$cups_prefix/etc/cups"
+	cups_prefix="$(PKG_CONFIG_SYSROOT_DIR= $PKG_CONFIG --variable=prefix $cups_pc)"
+	CUPS_DATADIR="$(PKG_CONFIG_SYSROOT_DIR= $PKG_CONFIG --variable=cups_datadir $cups_pc)"
+	AS_IF([test -z "$CUPS_DATADIR"], [
+		CUPS_DATADIR="$cups_prefix/share/cups"
 	])
-	CUPS_SERVERBIN="$cups_prefix/lib/cups"
+	CUPS_SERVERROOT="$(PKG_CONFIG_SYSROOT_DIR= $PKG_CONFIG --variable=cups_serverroot $cups_pc)"
+	AS_IF([test -z "$CUPS_SERVERROOT"], [
+		AS_IF([test "x$cups_prefix" = "x/usr"], [
+			CUPS_SERVERROOT="/etc/cups"
+		], [
+			CUPS_SERVERROOT="$cups_prefix/etc/cups"
+		])
+	])
+	CUPS_SERVERBIN="$(PKG_CONFIG_SYSROOT_DIR= $PKG_CONFIG --variable=cups_serverbin $cups_pc)"
+	AS_IF([test -z "$CUPS_SERVERBIN"], [
+		CUPS_SERVERBIN="$cups_prefix/lib/cups"
+	])
 ], [
 	CUPS_DATADIR="`$CUPSCONFIG --datadir`"
 	CUPS_SERVERROOT="`$CUPSCONFIG --serverroot`"
