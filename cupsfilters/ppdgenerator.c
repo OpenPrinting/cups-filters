@@ -759,16 +759,23 @@ load_opt_strings_catalog(const char *location, cups_array_t *options)
 
   if (location == NULL || (strncasecmp(location, "http:", 5) &&
 			   strncasecmp(location, "https:", 6))) {
-    if (location == NULL ||
-	(stat(location, &statbuf) == 0 &&
-	 S_ISDIR(statbuf.st_mode))) /* directory? */
+    if (location == NULL)
     {
       filename = _findCUPSMessageCatalog(location);
       if (filename)
         found_in_catalog = 1;
     }
-    else
-      filename = location;
+    else if (stat(location, &statbuf) == 0)
+    {
+      if (S_ISDIR(statbuf.st_mode)) /* directory? */
+      {
+        filename = _findCUPSMessageCatalog(location);
+        if (filename)
+          found_in_catalog = 1;
+      }
+      else if (S_ISREG(statbuf.st_mode))
+        filename = location;
+    }
   } else {
     if (get_url(location, tmpfile, sizeof(tmpfile)))
       filename = tmpfile;
