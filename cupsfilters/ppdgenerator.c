@@ -1785,8 +1785,15 @@ ppdCreateFromIPP2(char         *buffer,          /* I - Filename buffer */
 
   /* Which is the default output bin? */
   if ((attr = ippFindAttribute(response, "output-bin-default", IPP_TAG_ZERO))
-      != NULL)
-    defaultoutbin = strdup(ippGetString(attr, 0, NULL));
+      != NULL &&
+      (ippGetValueTag(attr) == IPP_TAG_NAME ||
+       ippGetValueTag(attr) == IPP_TAG_NAMELANG ||
+       ippGetValueTag(attr) == IPP_TAG_KEYWORD))
+  {
+    const char *val = ippGetString(attr, 0, NULL);
+    if (val)
+      defaultoutbin = strdup(val);
+  }
   /* Find out on which position of the list of output bins the default one is,
      if there is no default bin, take the first of this list */
   i = 0;
@@ -3214,8 +3221,17 @@ ppdCreateFromIPP2(char         *buffer,          /* I - Filename buffer */
   */
 
   if ((attr = ippFindAttribute(response, "output-bin-default",
-			       IPP_TAG_ZERO)) != NULL)
-    pwg_ppdize_name(ippGetString(attr, 0, NULL), ppdname, sizeof(ppdname));
+			       IPP_TAG_ZERO)) != NULL &&
+      (ippGetValueTag(attr) == IPP_TAG_NAME ||
+       ippGetValueTag(attr) == IPP_TAG_NAMELANG ||
+       ippGetValueTag(attr) == IPP_TAG_KEYWORD))
+  {
+    const char *val = ippGetString(attr, 0, NULL);
+    if (val)
+      pwg_ppdize_name(val, ppdname, sizeof(ppdname));
+    else
+      strlcpy(ppdname, "Unknown", sizeof(ppdname));
+  }
   else
     strlcpy(ppdname, "Unknown", sizeof(ppdname));
 

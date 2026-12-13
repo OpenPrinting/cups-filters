@@ -27,6 +27,7 @@
 static int	check_make_model(const char *name, const char *make_model,
 		                 const char *must_contain,
 		                 const char *must_not_contain);
+static int	check_wrong_tag_output_bin(void);
 static char	*slurp_file(const char *path);
 
 
@@ -72,6 +73,8 @@ main(void)
       "HP LaserJet Pro",
       "*ModelName: \"HP LaserJet Pro\"",
       NULL);
+
+  failures += check_wrong_tag_output_bin();
 
   return (failures ? 1 : 0);
 }
@@ -138,6 +141,40 @@ check_make_model(const char *name,	/* I - Test name */
     return (1);
 
   printf("PASS: %s\n", name);
+  return (0);
+}
+
+
+/*
+ * 'check_wrong_tag_output_bin()' - Ensure non-string output-bin-default
+ *                                  does not crash ppdCreateFromIPP().
+ */
+
+static int				/* O - 0 on success, 1 on failure */
+check_wrong_tag_output_bin(void)
+{
+  ipp_t	*resp;				/* IPP response */
+  char	ppdpath[1024];			/* Generated PPD path */
+
+
+  resp = ippNew();
+  ippAddString(resp, IPP_TAG_PRINTER, IPP_TAG_TEXT,
+               "printer-make-and-model", NULL, "HP LaserJet Pro");
+  ippAddString(resp, IPP_TAG_PRINTER, IPP_TAG_MIMETYPE,
+               "document-format-supported", NULL, "application/pdf");
+  ippAddInteger(resp, IPP_TAG_PRINTER, IPP_TAG_INTEGER,
+                "output-bin-default", 42);
+
+  if (!ppdCreateFromIPP(ppdpath, sizeof(ppdpath), resp, NULL, NULL, 0, 0))
+  {
+    fprintf(stderr, "FAIL: wrong-tag output-bin-default: ppdCreateFromIPP() returned NULL\n");
+    ippDelete(resp);
+    return (1);
+  }
+
+  unlink(ppdpath);
+  ippDelete(resp);
+  printf("PASS: wrong-tag output-bin-default handled without crash\n");
   return (0);
 }
 
