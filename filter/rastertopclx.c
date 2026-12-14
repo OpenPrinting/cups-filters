@@ -409,6 +409,17 @@ StartPage(cf_filter_data_t      *data,	// I - filter data
     RGB  = NULL;
     CMYK = NULL;
 
+    //
+    // EndPage() frees the dither lookup tables and the dither states but
+    // leaves the pointers behind, and the switch below assigns DitherLuts[]
+    // only for the plane counts it lists.  Clear them here, as the other
+    // output modes already do, so a PrinterPlanes value the switch does not
+    // cover (2 or 5) cannot carry page one's freed tables into page two.
+    //
+
+    memset(DitherLuts, 0, sizeof(DitherLuts));
+    memset(DitherStates, 0, sizeof(DitherStates));
+
     fputs("DEBUG: Attempting to load color profiles using the following values:\n",
 	  stderr);
     fprintf(stderr, "DEBUG: ColorModel = %s\n", colormodel);
