@@ -237,10 +237,12 @@ endif
 
 check_PROGRAMS = \
 	test-external \
+	test-rastertopclx-dot-planes \
 	test-rastertopclx-format-string \
 	test-rastertoescpx-page-size
 
 TESTS = \
+	test-rastertopclx-dot-planes \
 	test-rastertopclx-format-string \
 	test-rastertoescpx-page-size \
 	filter/test-gstopdf-ocr.sh \
@@ -258,6 +260,7 @@ EXTRA_DIST += \
 	filter/test-foomatic-rip-cmdline-hash.sh \
 	filter/test-foomatic-rip-feature-comments.sh \
 	filter/test-foomatic-rip-page-setup.sh \
+	filter/test-rastertopclx-dot-planes.c \
 	filter/test-rastertopclx-format-string.c \
 	filter/test-rastertoescpx-page-size.c
 
@@ -604,6 +607,20 @@ test_external_LDADD = \
 	$(LIBCUPSFILTERS_LIBS) \
 	$(LIBPPD_LIBS) \
 	$(CUPS_LIBS)
+
+test_rastertopclx_dot_planes_SOURCES = \
+	filter/test-rastertopclx-dot-planes.c \
+	filter/pcl-common.c
+test_rastertopclx_dot_planes_CFLAGS = \
+	$(CUPS_CFLAGS) \
+	$(LIBPNG_CFLAGS) \
+	$(LIBCUPSFILTERS_CFLAGS) \
+	$(LIBPPD_CFLAGS)
+test_rastertopclx_dot_planes_LDADD = \
+	$(CUPS_LIBS) \
+	$(LIBPNG_LIBS) \
+	$(LIBCUPSFILTERS_LIBS) \
+	$(LIBPPD_LIBS)
 
 test_rastertopclx_format_string_SOURCES = \
 	filter/test-rastertopclx-format-string.c \
