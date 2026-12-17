@@ -1851,8 +1851,10 @@ OutputLine(ppd_file_t         *ppd,	// I - PPD file
 	       bit <= DotBits[plane];
 	       bit <<= 1, ptr += bytes, j ++)
 	  {
-	    cfPackHorizontalBit(OutputBuffers[plane], DotBuffers[plane],
-	                          width, 0, bit);
+	    // Each bit plane has its own slice of DotBuffers[plane], and ptr
+	    // is the slice CompressData() reads this bit plane from, so pack
+	    // into ptr instead of back over the first slice every time.
+	    cfPackHorizontalBit(OutputBuffers[plane], ptr, width, 0, bit);
             CompressData(ptr, bytes, j,
 	                 i == (PrinterPlanes - 1) &&
 			     bit == DotBits[plane] ? 'W' : 'V',
