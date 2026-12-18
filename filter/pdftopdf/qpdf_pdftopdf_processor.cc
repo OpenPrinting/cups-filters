@@ -294,7 +294,7 @@ Rotation QPDF_PDFTOPDF_PageHandle::crop(const PageRect &cropRect,Rotation orient
   return getRotate(page);
 }
 
-bool QPDF_PDFTOPDF_PageHandle::is_landscape(Rotation orientation)
+bool QPDF_PDFTOPDF_PageHandle::is_landscape(Rotation orientation,bool by_cropbox)
 {
   page.assertInitialized();
   Rotation save_rotate = getRotate(page);
@@ -303,7 +303,7 @@ bool QPDF_PDFTOPDF_PageHandle::is_landscape(Rotation orientation)
   else
     page.replaceKey("/Rotate",makeRotate(ROT_0));
 
-  PageRect currpage= getBoxAsRect(getTrimBox(page));
+  PageRect currpage= getBoxAsRect(by_cropbox ? getCropBox(page) : getTrimBox(page));
   double width = currpage.right-currpage.left;
   double height = currpage.top-currpage.bottom;
   page.replaceKey("/Rotate",makeRotate(save_rotate));
@@ -714,7 +714,7 @@ void QPDF_PDFTOPDF_Processor::multiply(int copies,bool collate) // {{{
 // }}}
 
 // TODO? elsewhere?
-void QPDF_PDFTOPDF_Processor::autoRotateAll(bool dst_lscape,Rotation normal_landscape) // {{{
+void QPDF_PDFTOPDF_Processor::autoRotateAll(bool dst_lscape,Rotation normal_landscape,bool by_cropbox) // {{{
 {
   assert(pdf);
 
@@ -725,7 +725,7 @@ void QPDF_PDFTOPDF_Processor::autoRotateAll(bool dst_lscape,Rotation normal_land
     Rotation src_rot=getRotate(page);
 
     // copy'n'paste from QPDF_PDFTOPDF_PageHandle::getRect
-    PageRect ret=getBoxAsRect(getTrimBox(page));
+    PageRect ret=getBoxAsRect(by_cropbox ? getCropBox(page) : getTrimBox(page));
     // ret.translate(-ret.left,-ret.bottom);
     ret.rotate_move(src_rot,ret.width,ret.height);
     // ret.scale(getUserUnit(page));

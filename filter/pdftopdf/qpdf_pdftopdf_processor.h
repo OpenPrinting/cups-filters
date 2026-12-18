@@ -13,7 +13,7 @@ class QPDF_PDFTOPDF_PageHandle : public PDFTOPDF_PageHandle {
   virtual void rotate(Rotation rot);
   virtual void add_label(const PageRect &rect, const std::string label);
   virtual Rotation crop(const PageRect &cropRect,Rotation orientation,Rotation param_orientation,Position xpos,Position ypos,bool scale,bool autorotate);
-  virtual bool is_landscape(Rotation orientation);
+  virtual bool is_landscape(Rotation orientation,bool by_cropbox);
   void debug(const PageRect &rect,float xpos,float ypos);
  private:
   bool isExisting() const;
@@ -58,7 +58,7 @@ class QPDF_PDFTOPDF_Processor : public PDFTOPDF_Processor {
 
   virtual void multiply(int copies,bool collate);
 
-  virtual void autoRotateAll(bool dst_lscape,Rotation normal_landscape);
+  virtual void autoRotateAll(bool dst_lscape,Rotation normal_landscape,bool by_cropbox);
   virtual void addCM(const char *defaulticc,const char *outputicc);
 
   virtual void setComments(const std::vector<std::string> &comments);
