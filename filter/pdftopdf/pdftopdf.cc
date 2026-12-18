@@ -819,10 +819,6 @@ static bool printerWillCollate(ppd_file_t *ppd) // {{{
 
 void calculate(ppd_file_t *ppd,ProcessingParameters &param) // {{{
 {
-  if (param.reverse)
-    // Enable evenDuplex or the first page may be empty.
-    param.evenDuplex=true; // disabled later, if non-duplex
-
   setFinalPPD(ppd,param);
 
   if (param.numCopies==1) {

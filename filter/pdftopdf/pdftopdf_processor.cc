@@ -429,7 +429,11 @@ bool processPDFTOPDF(PDFTOPDF_Processor &proc,ProcessingParameters &param) // {{
     }
   }
 
-  if ((param.evenDuplex || !param.oddPages) && (outputno & 1)) {
+  // With reverse output order the filler page keeps the first page on a
+  // front side, but a single page has no other page to pair with...
+  if ((param.evenDuplex || !param.oddPages ||
+       (param.reverse && param.duplex && outputno > 1)) &&
+      (outputno & 1)) {
     // need to output empty page to not confuse duplex
     proc.add_page(proc.new_page(param.page.width,param.page.height),param.reverse);
     // Log page in /var/log/cups/page_log
