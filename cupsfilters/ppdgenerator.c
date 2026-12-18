@@ -1670,7 +1670,8 @@ ppdCreateFromIPP2(char         *buffer,          /* I - Filename buffer */
                         is_pwg = 0,	/* Does the printer support PWG
 					   Raster? */
                         is_pclm = 0,    /* Does the printer support PCLm? */
-                        is_pdf = 0;     /* Does the printer support PDF? */
+                        is_pdf = 0,     /* Does the printer support PDF? */
+                        pdf_low_prio = 0; /* PDF has higher cost than raster */
   pwg_media_t		*pwg;		/* PWG media size */
   int			xres, yres;	/* Resolution values */
   cups_array_t          *common_res,    /* Common resolutions of all PDLs */
@@ -2044,6 +2045,9 @@ ppdCreateFromIPP2(char         *buffer,          /* I - Filename buffer */
     manual_copies = 0;
     formatfound = 1;
     is_pdf = 1;
+    /* Apple and PWG Raster have lower cost and get used instead, so
+       they decide about the copies */
+    pdf_low_prio = 1;
   }
 #ifdef CUPS_RASTER_HAVE_APPLERASTER
   if (cupsArrayFind(pdl_list, "image/urf")) {
@@ -2082,7 +2086,7 @@ ppdCreateFromIPP2(char         *buffer,          /* I - Filename buffer */
 	      joinResolutionArrays(&common_res, &current_res, &common_def,
 				   &current_def)) {
 	    cupsFilePuts(fp, "*cupsFilter2: \"image/urf image/urf 0 -\"\n");
-	    if (formatfound == 0) manual_copies = 1;
+	    if (formatfound == 0 || pdf_low_prio) manual_copies = 1;
 	    formatfound = 1;
 	    is_apple = 1;
 	  }
@@ -2100,7 +2104,7 @@ ppdCreateFromIPP2(char         *buffer,          /* I - Filename buffer */
 	  joinResolutionArrays(&common_res, &current_res, &common_def,
 			       &current_def)) {
 	cupsFilePuts(fp, "*cupsFilter2: \"image/pwg-raster image/pwg-raster 10 -\"\n");
-	if (formatfound == 0) manual_copies = 1;
+	if (formatfound == 0 || pdf_low_prio) manual_copies = 1;
 	formatfound = 1;
 	is_pwg = 1;
       }
