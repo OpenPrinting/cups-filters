@@ -1,4 +1,5 @@
 #include "qpdf_tools.h"
+#include <algorithm>
 
 QPDFObjectHandle getMediaBox(QPDFObjectHandle page) // {{{
 {
@@ -6,39 +7,60 @@ QPDFObjectHandle getMediaBox(QPDFObjectHandle page) // {{{
 }
 // }}}
 
+// Get a page box, cut down to its overlap with the MediaBox as the PDF
+// spec says.  Use the fallback if the box is missing or lies completely
+// outside the MediaBox.
+static QPDFObjectHandle getBox(QPDFObjectHandle page,const char *key,QPDFObjectHandle fallback) // {{{
+{
+  if (!page.hasKey(key)) {
+    return fallback;
+  }
+  QPDFObjectHandle box=page.getKey(key),
+                   media=page.getKey("/MediaBox");
+  if (!box.isRectangle() || !media.isRectangle()) {
+    return box;
+  }
+  QPDFObjectHandle::Rectangle b=box.getArrayAsRectangle(),
+                              m=media.getArrayAsRectangle();
+  double llx=std::min(b.llx,b.urx),lly=std::min(b.lly,b.ury),
+         urx=std::max(b.llx,b.urx),ury=std::max(b.lly,b.ury);
+  double mllx=std::min(m.llx,m.urx),mlly=std::min(m.lly,m.ury),
+         murx=std::max(m.llx,m.urx),mury=std::max(m.lly,m.ury);
+  if (llx>=mllx && lly>=mlly && urx<=murx && ury<=mury) {
+    return box;
+  }
+  llx=std::max(llx,mllx);
+  lly=std::max(lly,mlly);
+  urx=std::min(urx,murx);
+  ury=std::min(ury,mury);
+  if (llx>=urx || lly>=ury) {
+    return fallback;
+  }
+  return QPDFObjectHandle::newFromRectangle(QPDFObjectHandle::Rectangle(llx,lly,urx,ury));
+}
+// }}}
+
 QPDFObjectHandle getCropBox(QPDFObjectHandle page) // {{{
 {
-  if (page.hasKey("/CropBox")) {
-    return page.getKey("/CropBox");
-  }
-  return page.getKey("/MediaBox");
+  return getBox(page,"/CropBox",page.getKey("/MediaBox"));
 }
 // }}}
 
 QPDFObjectHandle getBleedBox(QPDFObjectHandle page) // {{{
 {
-  if (page.hasKey("/BleedBox")) {
-    return page.getKey("/BleedBox");
-  }
-  return getCropBox(page);
+  return getBox(page,"/BleedBox",getCropBox(page));
 }
 // }}}
 
 QPDFObjectHandle getTrimBox(QPDFObjectHandle page) // {{{
 {
-  if (page.hasKey("/TrimBox")) {
-    return page.getKey("/TrimBox");
-  }
-  return getCropBox(page);
+  return getBox(page,"/TrimBox",getCropBox(page));
 }
 // }}}
 
 QPDFObjectHandle getArtBox(QPDFObjectHandle page) // {{{
 {
-  if (page.hasKey("/ArtBox")) {
-    return page.getKey("/ArtBox");
-  }
-  return getCropBox(page);
+  return getBox(page,"/ArtBox",getCropBox(page));
 }
 // }}}
 
