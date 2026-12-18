@@ -161,9 +161,6 @@ bool processPDFTOPDF(PDFTOPDF_Processor &proc,ProcessingParameters &param) // {{
   if (param.paper_is_landscape)
     std::swap(param.nup.nupX, param.nup.nupY);
 
-  if (param.autoRotate)
-    proc.autoRotateAll(dst_lscape,param.normal_landscape);
-
   std::vector<std::shared_ptr<PDFTOPDF_PageHandle>> pages=proc.get_pages();
   const int numOrigPages=pages.size();
 
@@ -260,13 +257,21 @@ bool processPDFTOPDF(PDFTOPDF_Processor &proc,ProcessingParameters &param) // {{
     param.page.top = param.page.height;
   }
 
+  // crop() puts the page on the sheet without scaling, so what gets
+  // printed is the CropBox, not the TrimBox: a TrimBox in the other
+  // orientation must not turn the page
+  const bool by_cropbox = param.pagesize_requested && param.cropfit;
+
+  if (param.autoRotate)
+    proc.autoRotateAll(dst_lscape,param.normal_landscape,by_cropbox);
+
   if (param.pagesize_requested && (param.fillprint || param.cropfit))
   {
     for(int i=0;i<(int)pages.size();i++)
     {
       std::shared_ptr<PDFTOPDF_PageHandle> page = pages[i];
       Rotation orientation;
-      if (page->is_landscape(param.orientation))
+      if (page->is_landscape(param.orientation,by_cropbox))
 	orientation = param.normal_landscape;
       else
 	orientation = ROT_0;

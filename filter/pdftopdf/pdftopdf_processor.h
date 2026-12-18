@@ -122,7 +122,7 @@ class PDFTOPDF_PageHandle {
   virtual void add_border_rect(const PageRect &rect,BorderType border,float fscale) =0;
   // TODO?! add standalone crop(...) method (not only for subpages)
   virtual Rotation crop(const PageRect &cropRect,Rotation orientation,Rotation param_orientation,Position xpos,Position ypos,bool scale,bool autorotate) =0;
-  virtual bool is_landscape(Rotation orientation) =0 ;
+  virtual bool is_landscape(Rotation orientation,bool by_cropbox) =0 ;
   virtual void add_subpage(const std::shared_ptr<PDFTOPDF_PageHandle> &sub,float xpos,float ypos,float scale,const PageRect *crop=NULL) =0;
   virtual void mirror() =0;
   virtual void rotate(Rotation rot) =0;
@@ -151,7 +151,7 @@ class PDFTOPDF_Processor { // abstract interface
 
   virtual void multiply(int copies,bool collate) =0;
 
-  virtual void autoRotateAll(bool dst_lscape,Rotation normal_landscape) =0; // TODO elsewhere?!
+  virtual void autoRotateAll(bool dst_lscape,Rotation normal_landscape,bool by_cropbox) =0; // TODO elsewhere?!
   virtual void addCM(const char *defaulticc,const char *outputicc) =0;
 
   virtual void setComments(const std::vector<std::string> &comments) =0;
