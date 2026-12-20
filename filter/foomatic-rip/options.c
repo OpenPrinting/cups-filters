@@ -1307,7 +1307,8 @@ option_set_value(option_t *opt,
     // TODO only set the changed option, not all of them
     choice = option_find_choice(fromopt, 
 				option_get_value(fromopt, optionset));
-    composite_set_values(fromopt, optionset, choice->command);
+    if (choice && choice->command)
+      composite_set_values(fromopt, optionset, choice->command);
     free(newvalue);
   }
   else
