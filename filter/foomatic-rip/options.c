@@ -2408,7 +2408,7 @@ read_ppd_file(const char *filename)
       if (!val->fromoption)
 	option_set_value(opt, optionset("default"), val->value);
     }
-    else
+    else if (opt->choicelist)
       // Make sure that this option has a default choice, even if none is
       // defined in the PPD file
       option_set_value(opt, optionset("default"), opt->choicelist->value);
