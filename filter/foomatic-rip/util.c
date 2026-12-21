@@ -1871,11 +1871,13 @@ is_valid_path(char	    *path, // I - Path
   // We accept paths only with alphanumeric characters, dots, dashes, underscores, slashes...
   //
 
-  for (int i = 0; i < len - 1; i++)
+  for (size_t i = 0; i < len; i++)
   {
-    if (!isalnum(path[i]) && path[i] != '.' &&
-	path[i] != '-' && path[i] != '_' &&
-	path[i] != '/')
+    unsigned char ch = (unsigned char)path[i];
+
+    if (!isalnum(ch) && ch != '.' &&
+	ch != '-' && ch != '_' &&
+	ch != '/')
     {
       fprintf(stderr, "The provided path contain non-ASCII characters.\n");
       return (0);
