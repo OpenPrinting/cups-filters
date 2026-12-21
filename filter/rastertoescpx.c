@@ -1205,7 +1205,7 @@ StartPage(ppd_file_t         *ppd,	// I - PPD file
   for (i = 1; i < PrinterPlanes; i ++)
     OutputBuffers[i] = OutputBuffers[0] + i * header->cupsWidth;
 
-  if (RGB && (CMYKBuffer = malloc((size_t)header->cupsWidth * (size_t)PrinterPlanes)) == NULL)
+  if (RGB && (CMYKBuffer = malloc((size_t)header->cupsWidth * 4)) == NULL)
   {
     fputs("ERROR: Unable to allocate CMYK buffer\n", stderr);
     exit(1);
