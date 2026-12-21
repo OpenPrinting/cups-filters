@@ -753,10 +753,20 @@ print_file(const char *filename,
 }
 
 
+static volatile sig_atomic_t terminate_requested = 0;
+
 void
-signal_terminate(int signal)
+signal_terminate(int sig)
 {
-  rip_die(EXIT_PRINTED, "Caught termination signal: Job canceled\n");
+  (void)sig;
+  terminate_requested = 1;
+}
+
+static void
+check_terminate_requested(void)
+{
+  if (terminate_requested)
+    rip_die(EXIT_PRINTED, "Caught termination signal: Job canceled\n");
 }
 
 
@@ -839,8 +849,15 @@ main(int argc,
 
   options_init();
 
-  signal(SIGTERM, signal_terminate);
-  signal(SIGINT, signal_terminate);
+  {
+    struct sigaction sa;
+    memset(&sa, 0, sizeof(sa));
+    sa.sa_handler = signal_terminate;
+    sigemptyset(&sa.sa_mask);
+    sa.sa_flags = 0;
+    sigaction(SIGTERM, &sa, NULL);
+    sigaction(SIGINT, &sa, NULL);
+  }
   signal(SIGPIPE, SIG_IGN);
 
   // First try to find a config file in the CUPS config directory, like
@@ -1246,8 +1263,13 @@ main(int argc,
     // PostScript file (all before the first page begins).
     optionset_copy_values(optionset("userval"), optionset("header"));
 
+    check_terminate_requested();
     if (!print_file(filename, 1))
+    {
+      check_terminate_requested();
       rip_die(EXIT_PRNERR_NORETRY, "Could not print file %s\n", filename);
+    }
+    check_terminate_requested();
     filename = strtok_r(NULL, " ", &p);
   }
 
