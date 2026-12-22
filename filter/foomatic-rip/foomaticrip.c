@@ -753,20 +753,11 @@ print_file(const char *filename,
 }
 
 
-static volatile sig_atomic_t terminate_requested = 0;
-
 void
 signal_terminate(int sig)
 {
   (void)sig;
   terminate_requested = 1;
-}
-
-static void
-check_terminate_requested(void)
-{
-  if (terminate_requested)
-    rip_die(EXIT_PRINTED, "Caught termination signal: Job canceled\n");
 }
 
 

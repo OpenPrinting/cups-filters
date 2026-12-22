@@ -76,6 +76,9 @@ rip_die(int status,
 {
   va_list ap;
 
+  if (terminate_requested)
+    status = EXIT_PRINTED;
+
   _log("ERROR: Process is dying with \"");
   va_start(ap, msg);
   _logv(msg, ap);
@@ -470,6 +473,17 @@ fwrite_or_die(const void* ptr,
     rip_die(EXIT_PRNERR, "Encountered error %s during fwrite", strerror(errno));
 
   return (res);
+}
+
+
+volatile sig_atomic_t terminate_requested = 0;
+
+
+void
+check_terminate_requested(void)
+{
+  if (terminate_requested)
+    rip_die(EXIT_PRINTED, "Caught termination signal: Job canceled\n");
 }
 
 

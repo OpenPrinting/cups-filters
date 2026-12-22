@@ -21,6 +21,7 @@
 #include <cups/cups.h>
 #include <string.h>
 #include <stdio.h>
+#include <signal.h>
 
 #if CUPS_VERSION_MAJOR <= 2 && CUPS_VERSION_MINOR < 5
 #  define cupsArrayGetFirst(ar) cupsArrayFirst(ar)
@@ -85,6 +86,9 @@ void _log(const char* msg, ...);
 // pointer dereference.
 _Noreturn void rip_die(int status, const char *msg, ...)
   __attribute__((noreturn));
+
+extern volatile sig_atomic_t terminate_requested;
+void check_terminate_requested(void);
 int redirect_log_to_stderr();
 void close_log();
 
