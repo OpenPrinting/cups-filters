@@ -261,7 +261,17 @@ wait_for_process(int pid)
     return (-1);
   }
 
-  waitpid(procs[i].pid, &status, 0);
+  check_terminate_requested();
+  while (waitpid(procs[i].pid, &status, 0) < 0)
+  {
+    if (errno != EINTR)
+    {
+      _log("Could not wait for %s: %s\n", procs[i].name, strerror(errno));
+      procs[i].pid = -1;
+      return (-1);
+    }
+    check_terminate_requested();
+  }
   if (WIFEXITED(status))
     _log("%s exited with status %d\n", procs[i].name, WEXITSTATUS(status));
   else if (WIFSIGNALED(status))
