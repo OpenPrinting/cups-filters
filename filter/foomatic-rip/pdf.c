@@ -149,13 +149,16 @@ pid_t kid3 = 0;
 static int
 start_renderer(const char *cmd)
 {
-  if (kid3 != 0)
-    wait_for_renderer();
+  if (kid3 != 0 && !wait_for_renderer())
+    return (0);
 
   _log("Starting renderer with command: %s\n", cmd);
   kid3 = start_process("kid3", exec_kid3, (void *)cmd, NULL, NULL);
   if (kid3 < 0)
+  {
+    kid3 = 0;
     rip_die(EXIT_STARVED, "Could not start renderer\n");
+  }
 
   return (1);
 }
@@ -169,19 +172,19 @@ wait_for_renderer()
   if (kid3 == 0)
     return (1);
 
-  waitpid(kid3, &status, 0);
+  status = wait_for_process(kid3);
+  kid3 = 0;
 
-  if (!WIFEXITED(status))
+  if (status < 0 || !WIFEXITED(status))
   {
     _log("Kid3 did not finish normally.\n");
-    exit(EXIT_PRNERR_NORETRY_BAD_SETTINGS);
+    return (0);
   }
 
   _log("Kid3 exit status: %d\n", WEXITSTATUS(status));
   if (WEXITSTATUS(status) != 0)
-    exit(EXIT_PRNERR_NORETRY_BAD_SETTINGS);
+    return (0);
 
-  kid3 = 0;
   return (1);
 }
 
@@ -299,7 +302,8 @@ render_pages_with_generic_command(dstr_t *cmd,
   // it finish before removing the file
   if (lastpage > 0)
   {
-    wait_for_renderer();
+    if (!wait_for_renderer())
+      result = 0;
     unlink(tmpfile);
   }
 
@@ -411,20 +415,25 @@ print_pdf_file(const char *filename)
 			 optionset("previouspage"), 1))
     {
       // Render the pages before this one with their own options
-      if (i > 1)
-	render_pages(optionset("previouspage"), filename, firstpage, i - 1);
+      if (i > 1 &&
+	  !render_pages(optionset("previouspage"), filename, firstpage, i - 1))
+	return (0);
       firstpage = i;
     }
     optionset_copy_values(optionset("currentpage"), optionset("previouspage"));
   }
   if (firstpage == 1)
-    render_pages(optionset("currentpage"), filename, 1, -1); // Whole document
+  {
+    if (!render_pages(optionset("currentpage"), filename, 1, -1)) // Whole document
+      return (0);
+  }
   else
-    render_pages(optionset("currentpage"), filename, firstpage, page_count);
+  {
+    if (!render_pages(optionset("currentpage"), filename, firstpage, page_count))
+      return (0);
+  }
 
-  wait_for_renderer();
-
-  return (1);
+  return (wait_for_renderer());
 }
 
 
@@ -464,6 +473,9 @@ print_pdf(FILE *s,
 
   if (!isempty(tmpfilename))
     unlink(tmpfilename);
+
+  if (!result)
+    rip_die(EXIT_PRNERR_NORETRY_BAD_SETTINGS, "Renderer failed\n");
 
   return (result);
 }
