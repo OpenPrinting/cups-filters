@@ -126,7 +126,14 @@ _start_process(const char *name,
       return (-1);
   if (pipe_out)
     if (pipe(pfdout) < 0)
+    {
+      if (pipe_in)
+      {
+	close(pfdin[0]);
+	close(pfdin[1]);
+      }
       return (-1);
+    }
 
   _log("Starting process \"%s\" (generation %d)\n", name, kidgeneration +1);
 
