@@ -578,6 +578,50 @@ guess_file_type(const char *begin,
 }
 
 
+static int
+find_cups_filter(const char *name,
+                 char *out,
+                 size_t outsize)
+{
+  const char *p = cupsfilterpath;
+  char dir[PATH_MAX];
+  char candidate[PATH_MAX * 2];
+  int n;
+
+  while (p && *p)
+  {
+    p = strncpy_tochar(dir, p, sizeof(dir), ":");
+    if (isempty(dir))
+      continue;
+    n = snprintf(candidate, sizeof(candidate), "%s/%s", dir, name);
+    if (n > 0 && (size_t)n < sizeof(candidate) && access(candidate, X_OK) == 0)
+    {
+      strlcpy(out, candidate, outsize);
+      return (1);
+    }
+    n = snprintf(candidate, sizeof(candidate), "%s/filter/%s", dir, name);
+    if (n > 0 && (size_t)n < sizeof(candidate) && access(candidate, X_OK) == 0)
+    {
+      strlcpy(out, candidate, outsize);
+      return (1);
+    }
+  }
+
+  if (!getenv("CUPS_SERVERBIN"))
+  {
+    n = snprintf(candidate, sizeof(candidate), "%s/filter/%s",
+                 CUPS_SERVERBIN, name);
+    if (n > 0 && (size_t)n < sizeof(candidate) && access(candidate, X_OK) == 0)
+    {
+      strlcpy(out, candidate, outsize);
+      return (1);
+    }
+  }
+
+  return (0);
+}
+
+
 //
 // Prints 'filename'. If 'convert' is true, the file will be converted if it is
 // not Postscript or PDF
@@ -694,19 +738,41 @@ print_file(const char *filename,
 	  //
 	  // We give priority to Ghostscript here and use Poppler if
 	  // Ghostscript is not available.
-	  if (spooler == SPOOLER_CUPS)
+	  char pdftops_path[PATH_MAX];
+	  int status;
+
+	  if (spooler == SPOOLER_CUPS &&
+	      find_cups_filter("pdftops", pdftops_path, sizeof(pdftops_path)))
 	    snprintf(pdf2ps_cmd, CMDLINE_MAX,
-		     "pdftops '%s' '%s' '%s' '%s' '%s' '%s'",
-		     job->id, job->user, job->title, "1", job->optstr->data,
-		     filename);
+		     "'%s' '%s' '%s' '%s' '%s' '%s' '%s'",
+		     pdftops_path, job->id, job->user, job->title, "1",
+		     job->optstr->data, filename);
 	  else
 	    snprintf(pdf2ps_cmd, CMDLINE_MAX,
-		     "gs -q -sstdout=%%stderr -sDEVICE=ps2write -sOutputFile=- "
-		     "-dBATCH -dNOPAUSE -dSAFER -dNOINTERPOLATE -dNOMEDIAATTRS -dShowAcroForm %s 2>/dev/null || "
-		     "pdftops -level2 -origpagesizes %s - 2>/dev/null",
-		     filename, filename);
+		     "'%s' -q -sstdout=%%stderr -sDEVICE=ps2write -sOutputFile=- "
+		     "-dBATCH -dNOPAUSE -dSAFER -dNOINTERPOLATE -dNOMEDIAATTRS -dShowAcroForm '%s' || "
+		     "pdftops -level2 -origpagesizes '%s' -",
+		     gspath, filename, filename);
 
+	  in = NULL;
+	  out = NULL;
 	  renderer_pid = start_system_process("pdf-to-ps", pdf2ps_cmd, &in, &out);
+	  if (renderer_pid < 0)
+	  {
+	    if (in != NULL)
+	      fclose(in);
+	    if (out != NULL)
+	      fclose(out);
+	    if (*tmpfilename)
+	      unlink(tmpfilename);
+	    return (0);
+	  }
+
+	  if (in != NULL)
+	  {
+	    fclose(in);
+	    in = NULL;
+	  }
 
 	  if (dup2(fileno(out), fileno(stdin)) < 0)
 	    rip_die(EXIT_PRNERR_NORETRY_BAD_SETTINGS,
@@ -716,11 +782,15 @@ print_file(const char *filename,
 
 	  ret = print_file("<STDIN>", 0);
 
-	  wait_for_process(renderer_pid);
-	  if (in != NULL)
-	    fclose(in);
+	  status = wait_for_process(renderer_pid);
 	  if (out != NULL)
 	    fclose(out);
+
+	  if (status < 0 || !WIFEXITED(status) || WEXITSTATUS(status) != 0)
+	  {
+	    _log("pdf-to-ps failed, aborting job.\n");
+	    ret = 0;
+	  }
 
 	  // Delete temp file if we created one
 	  if ( *tmpfilename )
