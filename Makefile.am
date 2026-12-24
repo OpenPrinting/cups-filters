@@ -249,7 +249,8 @@ TESTS = \
 	filter/test-foomatic-rip-cmdline-hash.sh \
 	filter/test-foomatic-rip-feature-comments.sh \
 	filter/test-foomatic-rip-page-setup.sh \
-	filter/test-foomatic-rip-valid-path.sh
+	filter/test-foomatic-rip-valid-path.sh \
+	filter/test-foomatic-rip-pdf-to-ps.sh
 
 # Not reliable bash script
 #TESTS += filter/test.sh
@@ -262,6 +263,7 @@ EXTRA_DIST += \
 	filter/test-foomatic-rip-feature-comments.sh \
 	filter/test-foomatic-rip-page-setup.sh \
 	filter/test-foomatic-rip-valid-path.sh \
+	filter/test-foomatic-rip-pdf-to-ps.sh \
 	filter/test-rastertopclx-dot-planes.c \
 	filter/test-rastertopclx-format-string.c \
 	filter/test-rastertoescpx-page-size.c
