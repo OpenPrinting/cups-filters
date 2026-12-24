@@ -567,13 +567,17 @@ exec_kid3(FILE *in,
   fclose(stdout);
   free_dstr(commandline);
 
+  int kid4_status = wait_for_process(kid4);
+
   if (WIFEXITED(status))
   {
     switch (WEXITSTATUS(status))
     {
       case 0:  // Success!
-	  // wait for postpipe/output child
-	  wait_for_process(kid4);
+	  if (WIFEXITED(kid4_status) && WEXITSTATUS(kid4_status) != 0)
+	    return (WEXITSTATUS(kid4_status));
+	  if (WIFSIGNALED(kid4_status))
+	    return (EXIT_PRNERR);
 	  _log("kid3 finished\n");
 	  return (EXIT_PRINTED);
       case 1:
