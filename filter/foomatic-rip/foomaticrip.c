@@ -33,6 +33,7 @@
 #include <pwd.h>
 #include <cupsfilters/colormanager.h>
 #include <cupsfilters/filter.h>
+#include "../sandbox.h"
 
 
 jobparams_t *job = NULL;
@@ -821,6 +822,9 @@ main(int argc,
     list_free(arglist);
     return (0);
   }
+
+  // Give up access which is not needed to process the job
+  sandbox_filter(argc, argv);
 
   if ((modern_shell = (char*)calloc(strlen(SHELL) + 1, sizeof(char))) == NULL)
   {

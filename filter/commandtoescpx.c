@@ -24,6 +24,7 @@
 #include "escp.h"
 #include <string.h>
 #include <ctype.h>
+#include "sandbox.h"
 
 
 //
@@ -40,6 +41,12 @@ main(int  argc,					// I - Number of command-line arguments
   int		feedpage;			// Feed the page
   ppd_file_t	*ppd;				// PPD file
 
+
+  //
+  // Give up access which is not needed to process the job...
+  //
+
+  sandbox_filter(argc, argv);
 
   //
   // Check for valid arguments...

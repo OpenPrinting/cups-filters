@@ -33,6 +33,7 @@
 #include <signal.h>
 #include <string.h>
 #include <ctype.h>
+#include "sandbox.h"
 
 
 //
@@ -1941,6 +1942,12 @@ main(int  argc,				// I - Number of command-line arguments
   struct sigaction action;		// Actions for POSIX signals
 #endif // HAVE_SIGACTION && !HAVE_SIGSET
 
+
+  //
+  // Give up access which is not needed to process the job...
+  //
+
+  sandbox_filter(argc, argv);
 
   //
   // Log function for the library functions, standard CUPS logging to stderr...
