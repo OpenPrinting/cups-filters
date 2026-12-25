@@ -1302,10 +1302,7 @@ main(int argc,
       {
 	FILE *fh = fopen(filename, "r");
 	if (!fh)
-	{
-	  _log("Failed to open \"%s\".\n", filename);
-	  fclose(stdin);
-	}
+	  rip_die(EXIT_PRNERR_NORETRY, "Failed to open \"%s\".\n", filename);
 	else
 	{
 	  dup2(fileno(fh), 0);
