@@ -35,6 +35,7 @@
 //
 
 static volatile int	job_canceled = 0; // Set to 1 on SIGTERM
+static volatile pid_t	child_pid = 0;    // Active child backend PID
 
 
 //
@@ -178,8 +179,25 @@ main(int  argc,				// I - Number of command-line args
       return (CUPS_BACKEND_FAILED);
     }
     tmpfile = fdopen(fd, "r+");
+    if (!tmpfile)
+    {
+      fprintf(stderr,
+	      "ERROR: beh: Could not open temporary file stream: %s\n",
+	      strerror(errno));
+      close(fd);
+      unlink(tmpfilename);
+      return (CUPS_BACKEND_FAILED);
+    }
     while ((bytes = fread(buf, 1, sizeof(buf), stdin)))
-      fwrite(buf, 1, bytes, tmpfile);
+      if (fwrite(buf, 1, bytes, tmpfile) != bytes)
+      {
+	fprintf(stderr,
+		"ERROR: beh: Could not write to temporary file: %s\n",
+		strerror(errno));
+	fclose(tmpfile);
+	unlink(tmpfilename);
+	return (CUPS_BACKEND_FAILED);
+      }
     fclose(tmpfile);
 		    
     filename = tmpfilename;
@@ -267,20 +285,20 @@ call_backend(char *uri,                 // I - URI of final destination
   {
     fprintf(stderr,
 	    "ERROR: beh: Invalid URI, no colon (':') to mark end of scheme part.\n");
-    exit (CUPS_BACKEND_FAILED);
+    return (CUPS_BACKEND_FAILED);
   }
   if (strchr(scheme, '/'))
   {
     fprintf(stderr,
 	    "ERROR: beh: Invalid URI, scheme contains a slash ('/').\n");
-    exit (CUPS_BACKEND_FAILED);
+    return (CUPS_BACKEND_FAILED);
   }
   if (!strcmp(scheme, ".") || !strcmp(scheme, ".."))
   {
     fprintf(stderr,
 	    "ERROR: beh: Invalid URI, scheme (\"%s\") is a directory.\n",
 	    scheme);
-    exit (CUPS_BACKEND_FAILED);
+    return (CUPS_BACKEND_FAILED);
   }
   if ((cups_serverbin = getenv("CUPS_SERVERBIN")) == NULL)
     cups_serverbin = CUPS_SERVERBIN;
@@ -289,7 +307,7 @@ call_backend(char *uri,                 // I - URI of final destination
   {
     fprintf(stderr,
 	    "ERROR: beh: Direct output into a file not supported.\n");
-    exit (CUPS_BACKEND_FAILED);
+    return (CUPS_BACKEND_FAILED);
   }
 
   backend_argv[0] = uri;
@@ -308,7 +326,7 @@ call_backend(char *uri,                 // I - URI of final destination
     fprintf(stderr,
 	    "ERROR: beh: Invalid scheme (\"%s\"), could not determing backend path.\n",
 	    scheme);
-    exit (CUPS_BACKEND_FAILED);
+    return (CUPS_BACKEND_FAILED);
   }
 
   //
@@ -342,13 +360,20 @@ call_backend(char *uri,                 // I - URI of final destination
     return (CUPS_BACKEND_FAILED);
   }
 
-  while ((wait_pid = wait(&wait_status)) < 0 && errno == EINTR);
+  child_pid = pid;
+  if (job_canceled)
+    kill(pid, SIGTERM);
+
+  while ((wait_pid = waitpid(pid, &wait_status, 0)) < 0 && errno == EINTR);
+  child_pid = 0;
 
   if (wait_pid >= 0 && wait_status)
   {
     if (WIFEXITED(wait_status))
       retval = WEXITSTATUS(wait_status);
-    else if (WTERMSIG(wait_status) != SIGTERM)
+    else if (WIFSIGNALED(wait_status) &&
+	     WTERMSIG(wait_status) != SIGTERM &&
+	     WTERMSIG(wait_status) != SIGKILL)
       retval = WTERMSIG(wait_status);
     else
       retval = 0;
@@ -373,7 +398,14 @@ sigterm_handler(int sig)		// I - Signal number (unused)
   if (write(2, msg, strlen(msg)));
 
   if (job_canceled)
-    _exit(CUPS_BACKEND_OK);
+  {
+    if (child_pid > 0)
+      kill(child_pid, SIGKILL);
+  }
   else
+  {
     job_canceled = 1;
+    if (child_pid > 0)
+      kill(child_pid, SIGTERM);
+  }
 }
