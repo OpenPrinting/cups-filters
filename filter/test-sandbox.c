@@ -225,7 +225,7 @@ main(void)
 
   unsetenv("CUPS_REQUESTROOT");
   unsetenv("CUPS_FILTERS_SANDBOX");
-  if (sandbox_filter(7, argv))
+  if (sandbox_filter(7, argv, 0))
   {
     puts("FAIL: Restricted without cupsd");
     return (1);
@@ -234,7 +234,7 @@ main(void)
   snprintf(root, sizeof(root), "%s/spool", dir);
   setenv("CUPS_REQUESTROOT", root, 1);
   setenv("CUPS_FILTERS_SANDBOX", "off", 1);
-  if (sandbox_filter(7, argv))
+  if (sandbox_filter(7, argv, 0))
   {
     puts("FAIL: Restricted although turned off");
     return (1);
@@ -260,7 +260,7 @@ main(void)
 					// Output of the filter
 
     dup2(file, 1);
-    if (!sandbox_filter(7, argv))
+    if (!sandbox_filter(7, argv, 0))
       errors ++;
 
     status = try_open("/proc/self/fd/1", O_WRONLY);
@@ -298,11 +298,28 @@ main(void)
     check("signal", kill(getppid(), 0) ? errno : 0, abi >= 6 ? EPERM : 0);
 
     // A filter which gets called by another filter
-    if (!sandbox_filter(7, argv))
+    if (!sandbox_filter(7, argv, 0))
     {
       puts("FAIL: Called by another filter: not restricted");
       errors ++;
     }
+
+    _exit(errors ? 1 : 0);
+  }
+
+  if (pid < 0 || waitpid(pid, &status, 0) < 0 || status)
+    errors ++;
+
+  // Running temporary files allowed, as for foomatic-rip
+  if ((pid = fork()) == 0)
+  {
+    if (!sandbox_filter(7, argv, 1))
+      errors ++;
+
+    check("program in TMPDIR, allowed",
+	  try_run(abi >= 2 ? "spool/tmp/a/script" : "spool/tmp/script"), 0);
+    check("file of another job, programs in TMPDIR allowed",
+	  try_open("spool/d00002-001", O_RDONLY), EACCES);
 
     _exit(errors ? 1 : 0);
   }

@@ -48,7 +48,7 @@ main(int  argc,	   // I - Number of command-line arguments
   // Give up access which is not needed to process the job...
   //
 
-  sandbox_filter(argc, argv);
+  sandbox_filter(argc, argv, 0);
 
   //
   // Register a signal handler to cleanly cancel a job.

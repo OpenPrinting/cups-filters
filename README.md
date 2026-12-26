@@ -360,7 +360,8 @@ In the sandbox a filter can
   CUPS, and no files in `/home` and `/root`. Everything else can be read as
   usual.
 - only write into the directories for temporary files (`TMPDIR`, `/tmp`,
-  `/var/tmp`, and `/dev/shm`), and not run programs from there.
+  `/var/tmp`, and `/dev/shm`), and not run programs from there. With
+  foomatic-rip this is allowed, as a printer driver could need it.
 - only open device files like `/dev/null`, which do not belong to
   hardware.
 - not use TCP (from Linux 6.7 on) and UDP (Landlock ABI version 10).

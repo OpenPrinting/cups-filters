@@ -31,7 +31,7 @@ int main(int argc, char **argv)
   // Give up access which is not needed to process the job...
   //
 
-  sandbox_filter(argc, argv);
+  sandbox_filter(argc, argv, 0);
 
   //
   // Fire up the cfFilterPCLmToRaster() filter function

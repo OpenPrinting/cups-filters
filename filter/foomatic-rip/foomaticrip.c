@@ -823,8 +823,9 @@ main(int argc,
     return (0);
   }
 
-  // Give up access which is not needed to process the job
-  sandbox_filter(argc, argv);
+  // Give up access which is not needed to process the job, but allow running
+  // temporary files, as we do not know what the printer drivers do
+  sandbox_filter(argc, argv, 1);
 
   if ((modern_shell = (char*)calloc(strlen(SHELL) + 1, sizeof(char))) == NULL)
   {

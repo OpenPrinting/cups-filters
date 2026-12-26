@@ -47,7 +47,7 @@ main(int  argc,					// I - Number of command-line
   // Give up access which is not needed to process the job...
   //
 
-  sandbox_filter(argc, argv);
+  sandbox_filter(argc, argv, 0);
 
   //
   // Check for valid arguments...
