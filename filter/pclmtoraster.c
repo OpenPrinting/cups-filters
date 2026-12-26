@@ -13,6 +13,7 @@
 
 #include <cupsfilters/filter.h>
 #include <ppd/ppd-filter.h>
+#include "sandbox.h"
 
 
 //
@@ -25,6 +26,12 @@ static int	JobCanceled = 0;// Set to 1 on SIGTERM
 int main(int argc, char **argv)
 {
   int ret;
+
+  //
+  // Give up access which is not needed to process the job...
+  //
+
+  sandbox_filter(argc, argv);
 
   //
   // Fire up the cfFilterPCLmToRaster() filter function

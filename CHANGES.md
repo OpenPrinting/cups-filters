@@ -2,6 +2,11 @@
 
 ## CHANGES IN V2.1b1 (TBA)
 
+- On Linux, restrict what the filters and the programs called by them can
+  access, using Landlock, so that a malicious print job cannot use a bug
+  in one of them to read other jobs in the spool directory, for example.
+  See "SANDBOX FOR THE FILTERS" in `README.md`, also for how to turn it
+  off.
 - gstopdf: Searchable PDF (OCR) output for scans, via the
   `CF_FILTER_OUT_FORMAT_PDF_OCR` output format of
   `cfFilterGhostscript()` of libcupsfilters 2.3 or newer (Ghostscript

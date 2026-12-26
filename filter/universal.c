@@ -15,6 +15,7 @@
 #include <ppd/ppd-filter.h>
 #include <config.h>
 #include <signal.h>
+#include "sandbox.h"
 
 
 //
@@ -47,6 +48,12 @@ main(int  argc,				// I - Number of command-line args
 #if defined(HAVE_SIGACTION) && !defined(HAVE_SIGSET)
   struct sigaction action;		// Actions for POSIX signals
 #endif // HAVE_SIGACTION && !HAVE_SIGSET
+
+  //
+  // Give up access which is not needed to process the job...
+  //
+
+  sandbox_filter(argc, argv);
 
   //
   // Register a signal handler to cleanly cancel a job.

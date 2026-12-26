@@ -346,6 +346,41 @@ to put there files with hashes of values which are present in their project
 after the values are reviewed.
 
 
+### SANDBOX FOR THE FILTERS
+
+On Linux the filters of this package, including foomatic-rip and the
+programs which they call, for example Ghostscript, give up access which
+they do not need as soon as they get started by CUPS. All filters run as
+the same user, so without this a bug in one of them, triggered by a
+malicious print job, would also give access to the jobs of others.
+
+In the sandbox a filter can
+
+- read its own input files, but no other files in the spool directory of
+  CUPS, and no files in `/home` and `/root`. Everything else can be read as
+  usual.
+- only write into the directories for temporary files (`TMPDIR`, `/tmp`,
+  `/var/tmp`, and `/dev/shm`), and not run programs from there.
+- only open device files like `/dev/null`, which do not belong to
+  hardware.
+- not use TCP (from Linux 6.7 on) and UDP (Landlock ABI version 10).
+- not trace other processes, or send signals to them (from Linux 6.12 on).
+
+The kernel needs to support Landlock (from Linux 5.13 on). If it does not,
+or if a filter is not started by CUPS, nothing changes. Backends, and
+filters which are not part of this package, are not affected.
+
+In the `error_log` file of CUPS (with `LogLevel debug`), the filters tell
+whether they run in the sandbox. If a filter does not work because of it,
+for example a printer driver called by foomatic-rip which needs to write
+into other directories, turn off the sandbox by adding
+
+    SetEnv CUPS_FILTERS_SANDBOX off
+
+to `/etc/cups/cups-files.conf` and restarting CUPS. To build without
+sandbox support, use the `--disable-sandbox` option of `./configure`.
+
+
 ### Filters
 
 

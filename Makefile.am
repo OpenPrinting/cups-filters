@@ -239,12 +239,14 @@ check_PROGRAMS = \
 	test-external \
 	test-rastertopclx-dot-planes \
 	test-rastertopclx-format-string \
-	test-rastertoescpx-page-size
+	test-rastertoescpx-page-size \
+	test-sandbox
 
 TESTS = \
 	test-rastertopclx-dot-planes \
 	test-rastertopclx-format-string \
 	test-rastertoescpx-page-size \
+	test-sandbox \
 	filter/test-gstopdf-ocr.sh \
 	filter/test-foomatic-rip-cmdline-hash.sh \
 	filter/test-foomatic-rip-feature-comments.sh \
@@ -257,6 +259,7 @@ TESTS = \
 
 EXTRA_DIST += \
 	$(genfilterscripts) \
+	filter/sandbox.h \
 	filter/test.sh \
 	filter/test-gstopdf-ocr.sh \
 	filter/test-foomatic-rip-cmdline-hash.sh \
@@ -266,7 +269,8 @@ EXTRA_DIST += \
 	filter/test-foomatic-rip-pdf-to-ps.sh \
 	filter/test-rastertopclx-dot-planes.c \
 	filter/test-rastertopclx-format-string.c \
-	filter/test-rastertoescpx-page-size.c
+	filter/test-rastertoescpx-page-size.c \
+	filter/test-sandbox.c
 
 bannertopdf_SOURCES = \
 	filter/bannertopdf.c
@@ -611,6 +615,9 @@ test_external_LDADD = \
 	$(LIBCUPSFILTERS_LIBS) \
 	$(LIBPPD_LIBS) \
 	$(CUPS_LIBS)
+
+test_sandbox_SOURCES = \
+	filter/test-sandbox.c
 
 test_rastertopclx_dot_planes_SOURCES = \
 	filter/test-rastertopclx-dot-planes.c \
