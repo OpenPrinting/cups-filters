@@ -476,6 +476,8 @@ exec_kid4(FILE *in,
       jclstr[pos] = '\0';
 
       jclheader = read_jcl_lines(in, jclstr, &readbinarybytes);
+      if (!jclheader)
+        rip_die(1, "ERROR: out of memory (read_jcl_lines failed)");
 
       driverjcl = write_merged_jcl_options(fileh,
 					   jclheader,
