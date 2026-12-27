@@ -570,7 +570,7 @@ guess_file_type(const char *begin,
     *startpos = p - begin;
     if ((end - p) >= 2 && !memcmp(p, "%!", 2))
       return PS_FILE;
-    else if ((end - p) > 7 && !memcmp(p, "%PDF-1.", 7))
+    else if ((end - p) > 7 && (!memcmp(p, "%PDF-1.", 7) || !memcmp(p, "%PDF-2.", 7)))
       return PDF_FILE;
     ++ p;
   }
