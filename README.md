@@ -75,13 +75,13 @@ compatibility.
 
 ### cups-filters
 
-* [Short history](https://openprinting.github.io/achievements/#cups-filters)
-* [cups-filters 2.x development](https://openprinting.github.io/current/#cups-filters-2x)
-* [PDF-based printing workflow](https://openprinting.github.io/achievements/#pdf-instead-of-postscript-as-standard-print-job-format)
+* [Short history](https://openprinting.org/achievements#cups-filters)
+* [cups-filters 2.x development](https://openprinting.org/current#cups-filters-2x)
+* [PDF-based printing workflow](https://openprinting.org/achievements#pdf-instead-of-postscript-as-standard-print-job-format)
 
 ### The New Architecture of Printing and Scanning
 
-* [The New Architecture - What is it?](https://openprinting.github.io/current/#the-new-architecture-for-printing-and-scanning)
+* [The New Architecture - What is it?](https://openprinting.org/current#the-new-architecture-for-printing-and-scanning)
 * [Ubuntu Desktop Team Indaba on YouTube](https://www.youtube.com/watch?v=P22DOu_ahBo)
 
 
