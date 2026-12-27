@@ -492,6 +492,8 @@ main(int  argc,				// I - Number of command-line arguments (6 or 7)
   //
 
   nfds = (print_fd > device_fd ? print_fd : device_fd) + 1;
+  if (CUPS_SC_FD >= nfds)
+    nfds = CUPS_SC_FD + 1;
 
   //
   // Finally, send the print file.  Ordinarily we would just use the

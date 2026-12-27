@@ -599,6 +599,8 @@ run_loop(int print_fd,			// I - Print file descriptor
   //
 
   nfds = (print_fd > device_fd ? print_fd : device_fd) + 1;
+  if (CUPS_SC_FD >= nfds)
+    nfds = CUPS_SC_FD + 1;
 
 
   //
