@@ -227,6 +227,18 @@ AC_CHECK_HEADERS([sys/ioctl.h])
 AC_CHECK_HEADER(string.h,AC_DEFINE(HAVE_STRING_H))
 AC_CHECK_HEADER(strings.h,AC_DEFINE(HAVE_STRINGS_H))
 
+# =====================================
+# Check for Landlock to sandbox filters
+# =====================================
+AC_ARG_ENABLE([sandbox],
+	[AS_HELP_STRING([--disable-sandbox], [Do not restrict what the filters can access, on Linux with Landlock.])],
+	[enable_sandbox="$enableval"],
+	[enable_sandbox=yes]
+)
+AS_IF([test "x$enable_sandbox" = "xyes"], [
+	AC_CHECK_HEADERS([linux/landlock.h], [], [enable_sandbox=no])
+])
+
 # =======================
 # Check for image filters
 # =======================
@@ -487,6 +499,7 @@ Build configuration:
 	universal CUPS filter: ${enable_universal_cups_filter}
 	individual CUPS filters: ${enable_individual_cups_filters}
 	driverless:      ${enable_driverless}
+	sandbox:         ${enable_sandbox}
 	werror:          ${enable_werror}
 ==============================================================================
 ])

@@ -268,6 +268,11 @@ EXTRA_DIST += \
 	filter/test-rastertopclx-format-string.c \
 	filter/test-rastertoescpx-page-size.c
 
+noinst_LTLIBRARIES = libfilter-sandbox.la
+libfilter_sandbox_la_SOURCES = \
+	filter/sandbox.c \
+	filter/sandbox.h
+
 bannertopdf_SOURCES = \
 	filter/bannertopdf.c
 bannertopdf_CFLAGS = \
@@ -277,7 +282,8 @@ bannertopdf_CFLAGS = \
 bannertopdf_LDADD = \
 	$(CUPS_LIBS) \
 	$(LIBCUPSFILTERS_LIBS) \
-	$(LIBPPD_LIBS)
+	$(LIBPPD_LIBS) \
+	libfilter-sandbox.la
 
 commandtoescpx_SOURCES = \
 	filter/commandtoescpx.c \
@@ -289,7 +295,8 @@ commandtoescpx_CFLAGS = \
 commandtoescpx_LDADD = \
 	$(LIBCUPSFILTERS_LIBS) \
 	$(LIBPPD_LIBS) \
-	$(CUPS_LIBS)
+	$(CUPS_LIBS) \
+	libfilter-sandbox.la
 
 commandtopclx_SOURCES = \
 	filter/commandtopclx.c \
@@ -301,9 +308,10 @@ commandtopclx_CFLAGS = \
 commandtopclx_LDADD = \
 	$(LIBCUPSFILTERS_LIBS) \
 	$(LIBPPD_LIBS) \
-	$(CUPS_LIBS)
+	$(CUPS_LIBS) \
+	libfilter-sandbox.la
 
-noinst_LTLIBRARIES = libfoomatic-util.la
+noinst_LTLIBRARIES += libfoomatic-util.la
 libfoomatic_util_la_SOURCES = \
 	filter/foomatic-rip/util.c \
 	filter/foomatic-rip/util.h \
@@ -340,7 +348,8 @@ foomatic_rip_LDADD = \
 	-lm \
 	$(LIBCUPSFILTERS_LIBS) \
 	$(LIBPPD_LIBS) \
-	libfoomatic-util.la
+	libfoomatic-util.la \
+	libfilter-sandbox.la
 
 foomatic_hash_SOURCES = \
 	filter/foomatic-rip/foomatic-hash.c
@@ -363,7 +372,8 @@ gstoraster_CFLAGS = \
 gstoraster_LDADD = \
 	$(CUPS_LIBS) \
 	$(LIBCUPSFILTERS_LIBS) \
-	$(LIBPPD_LIBS)
+	$(LIBPPD_LIBS) \
+	libfilter-sandbox.la
 
 gstopdf_SOURCES = \
 	filter/gstopdf.c
@@ -374,7 +384,8 @@ gstopdf_CFLAGS = \
 gstopdf_LDADD = \
 	$(CUPS_LIBS) \
 	$(LIBCUPSFILTERS_LIBS) \
-	$(LIBPPD_LIBS)
+	$(LIBPPD_LIBS) \
+	libfilter-sandbox.la
 
 gstopxl_SOURCES = \
 	filter/gstopxl.c
@@ -385,7 +396,8 @@ gstopxl_CFLAGS = \
 gstopxl_LDADD = \
 	$(CUPS_LIBS) \
 	$(LIBCUPSFILTERS_LIBS) \
-	$(LIBPPD_LIBS)
+	$(LIBPPD_LIBS) \
+	libfilter-sandbox.la
 
 imagetopdf_SOURCES = \
 	filter/imagetopdf.c
@@ -396,7 +408,8 @@ imagetopdf_CFLAGS = \
 imagetopdf_LDADD = \
 	$(CUPS_LIBS) \
 	$(LIBCUPSFILTERS_LIBS) \
-	$(LIBPPD_LIBS)
+	$(LIBPPD_LIBS) \
+	libfilter-sandbox.la
 
 imagetops_SOURCES = \
 	filter/imagetops.c
@@ -407,7 +420,8 @@ imagetops_CFLAGS = \
 imagetops_LDADD = \
 	$(CUPS_LIBS) \
 	$(LIBCUPSFILTERS_LIBS) \
-	$(LIBPPD_LIBS)
+	$(LIBPPD_LIBS) \
+	libfilter-sandbox.la
 
 imagetoraster_SOURCES = \
 	filter/imagetoraster.c
@@ -418,7 +432,8 @@ imagetoraster_CFLAGS = \
 imagetoraster_LDADD = \
 	$(CUPS_LIBS) \
 	$(LIBCUPSFILTERS_LIBS) \
-	$(LIBPPD_LIBS)
+	$(LIBPPD_LIBS) \
+	libfilter-sandbox.la
 
 pclmtoraster_SOURCES = \
 	filter/pclmtoraster.c
@@ -429,7 +444,8 @@ pclmtoraster_CFLAGS = \
 pclmtoraster_LDADD = \
 	$(LIBCUPSFILTERS_LIBS) \
 	$(LIBPPD_LIBS) \
-	$(CUPS_LIBS)
+	$(CUPS_LIBS) \
+	libfilter-sandbox.la
 
 pdftopdf_SOURCES = \
 	filter/pdftopdf.c
@@ -440,7 +456,8 @@ pdftopdf_CFLAGS = \
 pdftopdf_LDADD = \
 	$(LIBPPD_LIBS) \
 	$(LIBCUPSFILTERS_LIBS) \
-	$(CUPS_LIBS)
+	$(CUPS_LIBS) \
+	libfilter-sandbox.la
 
 pwgtopclm_SOURCES = \
 	filter/pwgtopclm.c
@@ -451,7 +468,8 @@ pwgtopclm_CFLAGS = \
 pwgtopclm_LDADD = \
 	$(CUPS_LIBS) \
 	$(LIBCUPSFILTERS_LIBS) \
-	$(LIBPPD_LIBS)
+	$(LIBPPD_LIBS) \
+	libfilter-sandbox.la
 
 pwgtopdf_SOURCES = \
 	filter/pwgtopdf.c
@@ -462,7 +480,8 @@ pwgtopdf_CFLAGS = \
 pwgtopdf_LDADD = \
 	$(CUPS_LIBS) \
 	$(LIBCUPSFILTERS_LIBS) \
-	$(LIBPPD_LIBS)
+	$(LIBPPD_LIBS) \
+	libfilter-sandbox.la
 
 mupdftopwg_SOURCES = \
 	filter/mupdftopwg.c
@@ -473,7 +492,8 @@ mupdftopwg_CFLAGS = \
 mupdftopwg_LDADD = \
 	$(CUPS_LIBS) \
 	$(LIBCUPSFILTERS_LIBS) \
-	$(LIBPPD_LIBS)
+	$(LIBPPD_LIBS) \
+	libfilter-sandbox.la
 
 pwgtoraster_SOURCES = \
 	filter/pwgtoraster.c
@@ -484,7 +504,8 @@ pwgtoraster_CFLAGS = \
 pwgtoraster_LDADD = \
 	$(CUPS_LIBS) \
 	$(LIBCUPSFILTERS_LIBS) \
-	$(LIBPPD_LIBS)
+	$(LIBPPD_LIBS) \
+	libfilter-sandbox.la
 
 rastertops_SOURCES = \
 	filter/rastertops.c
@@ -495,7 +516,8 @@ rastertops_CFLAGS = \
 rastertops_LDADD = \
 	$(CUPS_LIBS) \
 	$(LIBCUPSFILTERS_LIBS) \
-	$(LIBPPD_LIBS)
+	$(LIBPPD_LIBS) \
+	libfilter-sandbox.la
 
 rastertopwg_SOURCES = \
 	filter/rastertopwg.c
@@ -506,7 +528,8 @@ rastertopwg_CFLAGS = \
 rastertopwg_LDADD = \
 	$(CUPS_LIBS) \
 	$(LIBCUPSFILTERS_LIBS) \
-	$(LIBPPD_LIBS)
+	$(LIBPPD_LIBS) \
+	libfilter-sandbox.la
 
 texttotext_SOURCES = \
 	filter/texttotext.c
@@ -517,7 +540,8 @@ texttotext_CFLAGS = \
 texttotext_LDADD = \
 	$(LIBCUPSFILTERS_LIBS) \
 	$(LIBPPD_LIBS) \
-	$(CUPS_LIBS)
+	$(CUPS_LIBS) \
+	libfilter-sandbox.la
 
 texttopdf_SOURCES = \
 	filter/texttopdf.c
@@ -528,7 +552,8 @@ texttopdf_CFLAGS = \
 texttopdf_LDADD = \
 	$(LIBCUPSFILTERS_LIBS) \
 	$(LIBPPD_LIBS) \
-	$(CUPS_LIBS)
+	$(CUPS_LIBS) \
+	libfilter-sandbox.la
 
 pdftops_SOURCES = \
 	filter/pdftops.c
@@ -539,7 +564,8 @@ pdftops_CFLAGS = \
 pdftops_LDADD = \
 	$(LIBCUPSFILTERS_LIBS) \
 	$(LIBPPD_LIBS) \
-	$(CUPS_LIBS)
+	$(CUPS_LIBS) \
+	libfilter-sandbox.la
 
 pstops_SOURCES = \
 	filter/pstops.c
@@ -550,7 +576,8 @@ pstops_CFLAGS = \
 pstops_LDADD = \
 	$(LIBCUPSFILTERS_LIBS) \
 	$(LIBPPD_LIBS) \
-	$(CUPS_LIBS)
+	$(CUPS_LIBS) \
+	libfilter-sandbox.la
 
 pdftoraster_SOURCES = \
 	filter/pdftoraster.c
@@ -561,7 +588,8 @@ pdftoraster_CFLAGS = \
 pdftoraster_LDADD = \
 	$(LIBCUPSFILTERS_LIBS) \
 	$(LIBPPD_LIBS) \
-	$(CUPS_LIBS)
+	$(CUPS_LIBS) \
+	libfilter-sandbox.la
 
 rastertoescpx_SOURCES = \
 	filter/escp.h \
@@ -573,7 +601,8 @@ rastertoescpx_CFLAGS = \
 rastertoescpx_LDADD = \
 	$(CUPS_LIBS) \
 	$(LIBCUPSFILTERS_LIBS) \
-	$(LIBPPD_LIBS)
+	$(LIBPPD_LIBS) \
+	libfilter-sandbox.la
 
 rastertopclx_SOURCES = \
 	filter/pcl.h \
@@ -589,7 +618,8 @@ rastertopclx_LDADD = \
 	$(CUPS_LIBS) \
 	$(LIBPNG_LIBS) \
 	$(LIBCUPSFILTERS_LIBS) \
-	$(LIBPPD_LIBS)
+	$(LIBPPD_LIBS) \
+	libfilter-sandbox.la
 
 universal_SOURCES = \
 	filter/universal.c
@@ -599,7 +629,8 @@ universal_CFLAGS = \
 universal_LDADD = \
 	$(LIBCUPSFILTERS_LIBS) \
 	$(LIBPPD_LIBS) \
-	$(CUPS_LIBS)
+	$(CUPS_LIBS) \
+	libfilter-sandbox.la
 
 test_external_SOURCES = \
 	filter/test-external.c
@@ -624,7 +655,8 @@ test_rastertopclx_dot_planes_LDADD = \
 	$(CUPS_LIBS) \
 	$(LIBPNG_LIBS) \
 	$(LIBCUPSFILTERS_LIBS) \
-	$(LIBPPD_LIBS)
+	$(LIBPPD_LIBS) \
+	libfilter-sandbox.la
 
 test_rastertopclx_format_string_SOURCES = \
 	filter/test-rastertopclx-format-string.c \
@@ -638,7 +670,8 @@ test_rastertopclx_format_string_LDADD = \
 	$(CUPS_LIBS) \
 	$(LIBPNG_LIBS) \
 	$(LIBCUPSFILTERS_LIBS) \
-	$(LIBPPD_LIBS)
+	$(LIBPPD_LIBS) \
+	libfilter-sandbox.la
 
 test_rastertoescpx_page_size_SOURCES = \
 	filter/test-rastertoescpx-page-size.c
@@ -649,7 +682,8 @@ test_rastertoescpx_page_size_CFLAGS = \
 test_rastertoescpx_page_size_LDADD = \
 	$(CUPS_LIBS) \
 	$(LIBCUPSFILTERS_LIBS) \
-	$(LIBPPD_LIBS)
+	$(LIBPPD_LIBS) \
+	libfilter-sandbox.la
 
 # =========
 # Man pages
