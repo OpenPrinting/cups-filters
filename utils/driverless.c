@@ -386,7 +386,7 @@ list_printers (int mode, int reg_type_no, int isFax)
 					   IPPS */
                 *service_uri_list_ipp;  /* Array to store ippfind output for
 					   IPP */
-  cups_file_t	*fp;
+  cups_file_t	*fp = NULL;
   int		bytes;
   char		*ptr,
 		buffer[MAX_OUTPUT_LEN],	/* Copy buffer */
@@ -554,6 +554,8 @@ list_printers (int mode, int reg_type_no, int isFax)
 	goto error;
       }
     }
+    cupsFileClose(fp);
+    fp = NULL;
   } else {
     perror("ERROR: Unable to open ippfind output data stream");
     exit_status = 1;
@@ -614,6 +616,8 @@ list_printers (int mode, int reg_type_no, int isFax)
   */
 
  error:
+  if (fp)
+    cupsFileClose(fp);
   cupsArrayDelete(service_uri_list_ipps);
   cupsArrayDelete(service_uri_list_ipp);
   return (exit_status);
