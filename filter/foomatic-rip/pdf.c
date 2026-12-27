@@ -260,7 +260,11 @@ pdf_extract_pages(char filename[PATH_MAX],
   }
 
   if (close_argv_process(pd, pid) != 0)
+  {
     _log("Warning: ghostscript process exited with non-zero status\n");
+    unlink(filename);
+    return (0);
+  }
 
   return (1);
 }
