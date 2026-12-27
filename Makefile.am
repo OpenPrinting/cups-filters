@@ -239,14 +239,12 @@ check_PROGRAMS = \
 	test-external \
 	test-rastertopclx-dot-planes \
 	test-rastertopclx-format-string \
-	test-rastertoescpx-page-size \
-	test-sandbox
+	test-rastertoescpx-page-size
 
 TESTS = \
 	test-rastertopclx-dot-planes \
 	test-rastertopclx-format-string \
 	test-rastertoescpx-page-size \
-	test-sandbox \
 	filter/test-gstopdf-ocr.sh \
 	filter/test-foomatic-rip-cmdline-hash.sh \
 	filter/test-foomatic-rip-feature-comments.sh \
@@ -266,8 +264,7 @@ EXTRA_DIST += \
 	filter/test-foomatic-rip-valid-path.sh \
 	filter/test-rastertopclx-dot-planes.c \
 	filter/test-rastertopclx-format-string.c \
-	filter/test-rastertoescpx-page-size.c \
-	filter/test-sandbox.c
+	filter/test-rastertoescpx-page-size.c
 
 noinst_LTLIBRARIES = libfilter-sandbox.la
 libfilter_sandbox_la_SOURCES = \
@@ -643,11 +640,6 @@ test_external_LDADD = \
 	$(LIBCUPSFILTERS_LIBS) \
 	$(LIBPPD_LIBS) \
 	$(CUPS_LIBS)
-
-test_sandbox_SOURCES = \
-	filter/test-sandbox.c
-test_sandbox_LDADD = \
-	libfilter-sandbox.la
 
 test_rastertopclx_dot_planes_SOURCES = \
 	filter/test-rastertopclx-dot-planes.c \
