@@ -1015,7 +1015,7 @@ main(int argc,
     if ((str = arglist_get_value(arglist, "-j")) ||
 	(str = arglist_get_value(arglist, "-J")))
     {
-      strncpy_omit(job->title, str, 2048, omit_shellescapes);
+      strncpy_omit(job->title, str, 2048, omit_printfescapes);
       if (!arglist_remove(arglist, "-j"))
 	arglist_remove(arglist, "-J");
     }
