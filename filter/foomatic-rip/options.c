@@ -852,7 +852,7 @@ paramvalues_to_string(option_t *opt,
 
   if (opt->param_count < 1)
   {
-    free (res);
+    free_dstr(res);
     return (NULL);
   }
 
