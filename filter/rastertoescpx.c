@@ -1754,7 +1754,8 @@ ProcessLine(ppd_file_t         *ppd,	// I - PPD file
   // Read a row of graphics...
   //
 
-  if (!cupsRasterReadPixels(ras, PixelBuffer, header->cupsBytesPerLine))
+  if (cupsRasterReadPixels(ras, PixelBuffer, header->cupsBytesPerLine) <
+      header->cupsBytesPerLine)
     return;
 
   //
