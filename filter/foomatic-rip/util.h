@@ -112,6 +112,7 @@ const char * strncpy_omit(char* dest, const char* src, size_t n, int (*omit_func
 
 int omit_unprintables(int c);
 int omit_shellescapes(int c);
+int omit_printfescapes(int c);
 int omit_specialchars(int c);
 int omit_whitespace(int c);
 int omit_whitespace_newline(int c);
