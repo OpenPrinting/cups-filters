@@ -228,14 +228,14 @@ init_direct(list_t *arglist,
   
   char *home = getenv("HOME");
   if (home)
-    strlcpy(user_default_path, home, 256);
+    strlcpy(user_default_path, home, sizeof(user_default_path));
   else
   {
     _log("HOME environment variable not set; using current directory for Foomatic user defaults.\n");
-    strlcpy(user_default_path, ".", 256);
+    strlcpy(user_default_path, ".", sizeof(user_default_path));
   }
   
-  strlcat(user_default_path, "/.foomatic/", 256);
+  strlcat(user_default_path, "/.foomatic/", sizeof(user_default_path));
 
   // Which files do we want to print?
   for (i = arglist->first; i; i = i->next)
