@@ -367,6 +367,14 @@ StartPage(cf_filter_data_t      *data,	// I - filter data
     OutputMode = OUTPUT_DITHERED;
 
     //
+    // In additive color spaces an all-zero row is black, not blank...
+    //
+
+    if (header->cupsColorSpace == CUPS_CSPACE_W ||
+        header->cupsColorSpace == CUPS_CSPACE_RGB)
+      BlankValue = 0xff;
+
+    //
     // ReadLine() separates cupsWidth pixels of 8-bit data out of PixelBuffer,
     // which is only cupsBytesPerLine long: 1 byte per pixel for W/K, 4 for
     // CMYK and 3 for everything else. The raster reader only checks
