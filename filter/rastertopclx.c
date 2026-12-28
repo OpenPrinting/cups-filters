@@ -190,36 +190,31 @@ StartPage(cf_filter_data_t      *data,	// I - filter data
   fprintf(stderr, "DEBUG: cupsCompression = %d\n", header->cupsCompression);
 
   //
-  // Reject an RGB page whose declared row length is too short for chunked RGB: ReadLine()
-  // sizes PixelBuffer from cupsBytesPerLine, but the RGB conversion path (cfCMYKDoRGB(),
-  // called with cupsWidth) reads 3 bytes per pixel from it regardless of the header's actual
-  // channel/bit-depth geometry. A header that declares RGB with fewer color channels or bits
-  // per pixel than 24 bpp produces a short row, so the conversion reads past PixelBuffer.
+  // Pages with 1 bit per color are sent to the printer as separate bit
+  // planes, so they need banded data: OutputLine() takes one band after the
+  // other from the row. All other RGB pages are read as chunked pixels with
+  // 3 bytes each, so check that the row is long enough and really chunked...
   //
 
   if (header->cupsColorSpace == CUPS_CSPACE_RGB &&
-      header->cupsBytesPerLine < header->cupsWidth * 3)
+      (header->cupsBitsPerColor != 1 ||
+       header->cupsColorOrder != CUPS_ORDER_BANDED))
   {
-    fprintf(stderr,
-            "ERROR: cupsBytesPerLine (%d) is too short for RGB at cupsWidth %d (needs at least %d).\n",
-            header->cupsBytesPerLine, header->cupsWidth, header->cupsWidth * 3);
-    return (0);
-  }
+    if (header->cupsBytesPerLine < header->cupsWidth * 3)
+    {
+      fprintf(stderr,
+	      "ERROR: cupsBytesPerLine (%d) is too short for RGB at cupsWidth %d (needs at least %d).\n",
+	      header->cupsBytesPerLine, header->cupsWidth, header->cupsWidth * 3);
+      return (0);
+    }
 
-  //
-  // Reject planar/banded RGB: the conversion path below (cfCMYKDoRGB, via
-  // ReadLine) reads PixelBuffer as chunked RGB (3 bytes/pixel across one
-  // decoded row), but a planar or banded page only has one color's worth of
-  // data per row, so the conversion reads past the row allocation.
-  //
-
-  if (header->cupsColorSpace == CUPS_CSPACE_RGB &&
-      header->cupsColorOrder != CUPS_ORDER_CHUNKED)
-  {
-    fprintf(stderr,
-            "ERROR: Unsupported cupsColorOrder %d for RGB; only CUPS_ORDER_CHUNKED is supported.\n",
-            header->cupsColorOrder);
-    return (0);
+    if (header->cupsColorOrder != CUPS_ORDER_CHUNKED)
+    {
+      fprintf(stderr,
+	      "ERROR: Unsupported cupsColorOrder %d for RGB; only CUPS_ORDER_CHUNKED is supported.\n",
+	      header->cupsColorOrder);
+      return (0);
+    }
   }
 
 #ifdef __APPLE__
