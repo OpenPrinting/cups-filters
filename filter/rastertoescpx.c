@@ -170,7 +170,7 @@ StartPage(ppd_file_t         *ppd,	// I - PPD file
   const char	*colormodel;		// Color model string
   char		resolution[PPD_MAX_NAME],
 					// Resolution string
-		spec[PPD_MAX_NAME];	// PPD attribute name
+		spec[IPP_MAX_NAME];	// PPD attribute name
   ppd_attr_t	*attr;			// Attribute from PPD file
   int		black_row_count,	// PPD black-head row count
 		black_row_step;		// PPD black-head row step

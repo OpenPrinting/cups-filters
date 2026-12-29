@@ -127,7 +127,7 @@ StartPage(cf_filter_data_t      *data,	// I - filter data
   const char	*colormodel;		// Color model string
   char		resolution[PPD_MAX_NAME],
 					// Resolution string
-		spec[PPD_MAX_NAME];	// PPD attribute name
+		spec[IPP_MAX_NAME];	// PPD attribute name
   ppd_attr_t	*attr;			// Attribute from PPD file
   ppd_choice_t	*choice;		// Selected option
   const int	*order;			// Order to use
