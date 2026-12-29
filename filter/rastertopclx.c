@@ -2021,6 +2021,7 @@ main(int  argc,				// I - Number of command-line arguments
 
   cf_filter_data_t temp;
   cf_filter_data_t *data = &temp;
+  memset(data, 0, sizeof(cf_filter_data_t));
   data->printer = getenv("PRINTER");
   data->logdata = NULL;
   data->logfunc = cfCUPSLogFunc;
@@ -2032,6 +2033,8 @@ main(int  argc,				// I - Number of command-line arguments
   }
 
   num_options = cupsParseOptions(argv[5], 0, &options);
+  data->num_options = num_options;
+  data->options = options;
 
   //
   // Open the PPD file...
