@@ -1162,8 +1162,11 @@ main(int argc,
     // The %Y is a placeholder for the option settings
     havefilter = 0;
     path = cupsfilterpath;
-    while ((path = strncpy_tochar(tmp, path, 1024, ":")))
+    while (path && *path)
     {
+      path = strncpy_tochar(tmp, path, 1024, ":");
+      if (isempty(tmp))
+	continue;
       strlcat(tmp, "/", 1024);
       strlcat(tmp, cupsfilter, 1024);
       if (access(tmp, X_OK) == 0) {
@@ -1192,8 +1195,11 @@ main(int argc,
       // directly
       havegstoraster = 0;
       path = cupsfilterpath;
-      while ((path = strncpy_tochar(tmp, path, 1024, ":")))
+      while (path && *path)
       {
+	path = strncpy_tochar(tmp, path, 1024, ":");
+	if (isempty(tmp))
+	  continue;
 	strlcat(tmp, "/gstoraster", 1024);
 	if (access(tmp, X_OK) == 0)
 	{
