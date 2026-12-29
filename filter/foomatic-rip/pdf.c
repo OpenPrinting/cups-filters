@@ -463,7 +463,7 @@ print_pdf(FILE *s,
     if (fd < 0)
     {
       _log("Could not create temporary file: %s\n", strerror(errno));
-      return (EXIT_PRNERR_NORETRY_BAD_SETTINGS);
+      return (0);
     }
 
     tmpfile = fdopen(fd, "r+");
