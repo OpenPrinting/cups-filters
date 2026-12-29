@@ -998,12 +998,8 @@ main(int argc,
     spooler = SPOOLER_CUPS;
     strncpy_omit(job->printer, getenv("PRINTER"), 256, omit_shellescapes);
     if (getenv("CUPS_SERVERBIN"))
-    {
-      strncpy(cupsfilterpath, getenv("CUPS_SERVERBIN"),
-	      sizeof(cupsfilterpath) - 1);
-      if (strlen(getenv("CUPS_SERVERBIN")) > PATH_MAX-1)
-	cupsfilterpath[PATH_MAX-1] = '\0';
-    }
+      snprintf(cupsfilterpath, sizeof(cupsfilterpath), "%s/filter",
+	       getenv("CUPS_SERVERBIN"));
   }
 
   // CUPS calls foomatic-rip only with 5 or 6 positional parameters,
