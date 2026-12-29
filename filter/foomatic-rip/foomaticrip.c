@@ -708,7 +708,7 @@ print_file(const char *filename,
 	    if (fd < 0)
 	    {
 	      _log("Could not create temporary file: %s\n", strerror(errno));
-	      return (EXIT_PRNERR_NORETRY_BAD_SETTINGS);
+	      return (0);
 	    }
 	    tmpfile = fdopen(fd, "r+");
 	    copy_file(tmpfile, stdin, buf, n);
