@@ -64,9 +64,9 @@ init_cups(list_t *arglist,
 
   // Get all command line parameters
   strncpy_omit(cups_jobid, arglist_get(arglist, 0), 128, omit_shellescapes);
-  strncpy_omit(cups_user, arglist_get(arglist, 1), 128, omit_shellescapes);
+  strncpy_omit(cups_user, arglist_get(arglist, 1), 128, omit_printfescapes);
   strncpy_omit(cups_jobtitle, arglist_get(arglist, 2), 2048,
-	       omit_shellescapes);
+	       omit_printfescapes);
   strncpy_omit(cups_copies, arglist_get(arglist, 3), 128, omit_shellescapes);
 
   cups_options_len = strlen(arglist_get(arglist, 4));
@@ -228,14 +228,14 @@ init_direct(list_t *arglist,
   
   char *home = getenv("HOME");
   if (home)
-    strlcpy(user_default_path, home, 256);
+    strlcpy(user_default_path, home, sizeof(user_default_path));
   else
   {
     _log("HOME environment variable not set; using current directory for Foomatic user defaults.\n");
-    strlcpy(user_default_path, ".", 256);
+    strlcpy(user_default_path, ".", sizeof(user_default_path));
   }
   
-  strlcat(user_default_path, "/.foomatic/", 256);
+  strlcat(user_default_path, "/.foomatic/", sizeof(user_default_path));
 
   // Which files do we want to print?
   for (i = arglist->first; i; i = i->next)

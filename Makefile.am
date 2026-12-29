@@ -237,12 +237,14 @@ endif
 
 check_PROGRAMS = \
 	test-external \
+	test-rastertopclx-banded-rgb \
 	test-rastertopclx-dot-planes \
 	test-rastertopclx-format-string \
 	test-rastertopclx-black-rows \
 	test-rastertoescpx-page-size
 
 TESTS = \
+	test-rastertopclx-banded-rgb \
 	test-rastertopclx-dot-planes \
 	test-rastertopclx-format-string \
 	test-rastertopclx-black-rows \
@@ -266,6 +268,7 @@ EXTRA_DIST += \
 	filter/test-foomatic-rip-page-setup.sh \
 	filter/test-foomatic-rip-valid-path.sh \
 	filter/test-foomatic-rip-pdf-to-ps.sh \
+	filter/test-rastertopclx-banded-rgb.c \
 	filter/test-rastertopclx-dot-planes.c \
 	filter/test-rastertopclx-format-string.c \
 	filter/test-rastertopclx-black-rows.c \
@@ -645,6 +648,21 @@ test_external_LDADD = \
 	$(LIBCUPSFILTERS_LIBS) \
 	$(LIBPPD_LIBS) \
 	$(CUPS_LIBS)
+
+test_rastertopclx_banded_rgb_SOURCES = \
+	filter/test-rastertopclx-banded-rgb.c \
+	filter/pcl-common.c
+test_rastertopclx_banded_rgb_CFLAGS = \
+	$(CUPS_CFLAGS) \
+	$(LIBPNG_CFLAGS) \
+	$(LIBCUPSFILTERS_CFLAGS) \
+	$(LIBPPD_CFLAGS)
+test_rastertopclx_banded_rgb_LDADD = \
+	$(CUPS_LIBS) \
+	$(LIBPNG_LIBS) \
+	$(LIBCUPSFILTERS_LIBS) \
+	$(LIBPPD_LIBS) \
+	libfilter-sandbox.la
 
 test_rastertopclx_dot_planes_SOURCES = \
 	filter/test-rastertopclx-dot-planes.c \

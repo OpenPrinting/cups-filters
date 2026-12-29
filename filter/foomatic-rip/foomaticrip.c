@@ -361,8 +361,7 @@ process_cmdline_options()
 
 	if (value[0] == '\0')
 	  continue;
-	p = strtok(value, ",");
-	do
+	for (p = strtok(value, ","); p; p = strtok(NULL, ","))
 	{
 	  if ((opt = find_option("PageSize")) && option_accepts_value(opt, p))
 	    option_set_value(opt, optset, p);
@@ -383,7 +382,6 @@ process_cmdline_options()
 	    _log("Unknown \"media\" component: \"%s\".\n", p);
 
 	}
-	while ((p = strtok(NULL, ",")));
       }
       else if (!strcasecmp(key, "sides"))
       {
@@ -847,7 +845,7 @@ create_job()
   gethostname(job->host, 128);
   passwd = getpwuid(getuid());
   if (passwd)
-    strlcpy(job->user, passwd->pw_name, 128);
+    strncpy_omit(job->user, passwd->pw_name, 128, omit_printfescapes);
   snprintf(job->title, 2048, "%s@%s", job->user, job->host);
 
   return (job);
@@ -1015,7 +1013,7 @@ main(int argc,
     if ((str = arglist_get_value(arglist, "-j")) ||
 	(str = arglist_get_value(arglist, "-J")))
     {
-      strncpy_omit(job->title, str, 2048, omit_shellescapes);
+      strncpy_omit(job->title, str, 2048, omit_printfescapes);
       if (!arglist_remove(arglist, "-j"))
 	arglist_remove(arglist, "-J");
     }

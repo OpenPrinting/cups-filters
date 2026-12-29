@@ -195,6 +195,91 @@ expect_plane(const char          *label,// I - Test label
 }
 
 
+//
+// 'check_job_options()' - Run the whole filter on an 8-bit grayscale page and
+//                         check that the job options reach the library.
+//
+
+static int				// O - 1 on success, 0 on failure
+check_job_options(void)
+{
+  char			filename[] = "/tmp/test-rastertopclx-XXXXXX",
+					// Raster file
+			messages[65536];// Log messages of the filter
+  char			*argv[] = { "rastertopclx", "1", "user", "title", "1",
+				    "cm-calibration", filename, NULL };
+					// Command line of the filter
+  cups_page_header2_t	header;		// Page header
+  cups_raster_t		*ras;		// Raster stream
+  unsigned char		row[TEST_WIDTH];// Pixels
+  FILE			*log;		// Captured stderr
+  int			fd,		// Raster file, /dev/null
+			saved_stdout,	// Original stdout
+			saved_stderr,	// Original stderr
+			status;		// Exit status of the filter
+  size_t		length;		// Length of the log messages
+
+
+  memset(&header, 0, sizeof(header));
+  header.HWResolution[0]  = 300;
+  header.HWResolution[1]  = 300;
+  header.PageSize[0]      = 612;
+  header.PageSize[1]      = 792;
+  header.cupsWidth        = TEST_WIDTH;
+  header.cupsHeight       = 1;
+  header.cupsBitsPerColor = 8;
+  header.cupsBitsPerPixel = 8;
+  header.cupsNumColors    = 1;
+  header.cupsBytesPerLine = TEST_WIDTH;
+  header.cupsColorSpace   = CUPS_CSPACE_W;
+  memset(row, 0x80, sizeof(row));
+
+  if ((fd = mkstemp(filename)) < 0 || (log = tmpfile()) == NULL)
+  {
+    perror("Unable to create temporary files");
+    return (0);
+  }
+
+  ras = cupsRasterOpen(fd, CUPS_RASTER_WRITE);
+  cupsRasterWriteHeader2(ras, &header);
+  cupsRasterWritePixels(ras, row, sizeof(row));
+  cupsRasterClose(ras);
+  close(fd);
+
+  unsetenv("PPD");
+  fflush(stdout);
+  saved_stdout = dup(1);
+  saved_stderr = dup(2);
+  fd = open("/dev/null", O_WRONLY);
+  dup2(fd, 1);
+  dup2(fileno(log), 2);
+  close(fd);
+
+  status = rastertopclx_filter_main(7, argv);
+
+  fflush(stdout);
+  dup2(saved_stdout, 1);
+  dup2(saved_stderr, 2);
+  close(saved_stdout);
+  close(saved_stderr);
+  unlink(filename);
+
+  rewind(log);
+  length = fread(messages, 1, sizeof(messages) - 1, log);
+  messages[length] = '\0';
+  fclose(log);
+
+  if (status || !strstr(messages, "Calibration Mode/Enabled"))
+  {
+    fprintf(stderr, "job options: exit status %d, cm-calibration not used.\n",
+            status);
+    return (0);
+  }
+
+  return (1);
+}
+
+
 int					// O - Exit status
 main(void)
 {
@@ -263,6 +348,13 @@ main(void)
 
   free(DotBuffers[0]);
   free(OutputBuffers[0]);
+
+  //
+  // This has to be last, as the filter restricts its own access...
+  //
+
+  if (!check_job_options())
+    return (1);
 
   return (0);
 }

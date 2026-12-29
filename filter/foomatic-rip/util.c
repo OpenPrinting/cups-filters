@@ -230,6 +230,9 @@ strncpy_omit(char* dest,
 
 int omit_unprintables(int c) { return (c >= '\x00' && c <= '\x1f'); }
 int omit_shellescapes(int c) { return (strchr(shellescapes, c) != NULL); }
+// PPD files insert title and user name into the format string of printf
+int omit_printfescapes(int c) { return (c == '%' || c == '\\' ||
+					omit_shellescapes(c)); }
 int omit_specialchars(int c) { return (omit_unprintables(c) ||
 				       omit_shellescapes(c)); }
 int omit_whitespace(int c) { return (c == ' ' || c == '\t'); }
