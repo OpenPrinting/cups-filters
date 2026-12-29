@@ -361,8 +361,7 @@ process_cmdline_options()
 
 	if (value[0] == '\0')
 	  continue;
-	p = strtok(value, ",");
-	do
+	for (p = strtok(value, ","); p; p = strtok(NULL, ","))
 	{
 	  if ((opt = find_option("PageSize")) && option_accepts_value(opt, p))
 	    option_set_value(opt, optset, p);
@@ -383,7 +382,6 @@ process_cmdline_options()
 	    _log("Unknown \"media\" component: \"%s\".\n", p);
 
 	}
-	while ((p = strtok(NULL, ",")));
       }
       else if (!strcasecmp(key, "sides"))
       {
