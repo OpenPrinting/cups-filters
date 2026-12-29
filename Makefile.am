@@ -240,14 +240,12 @@ check_PROGRAMS = \
 	test-rastertopclx-banded-rgb \
 	test-rastertopclx-dot-planes \
 	test-rastertopclx-format-string \
-	test-rastertopclx-black-rows \
 	test-rastertoescpx-page-size
 
 TESTS = \
 	test-rastertopclx-banded-rgb \
 	test-rastertopclx-dot-planes \
 	test-rastertopclx-format-string \
-	test-rastertopclx-black-rows \
 	test-rastertoescpx-page-size \
 	filter/test-gstopdf-ocr.sh \
 	filter/test-foomatic-rip-cmdline-hash.sh \
@@ -271,7 +269,6 @@ EXTRA_DIST += \
 	filter/test-rastertopclx-banded-rgb.c \
 	filter/test-rastertopclx-dot-planes.c \
 	filter/test-rastertopclx-format-string.c \
-	filter/test-rastertopclx-black-rows.c \
 	filter/test-rastertoescpx-page-size.c
 
 noinst_LTLIBRARIES = libfilter-sandbox.la
@@ -688,21 +685,6 @@ test_rastertopclx_format_string_CFLAGS = \
 	$(LIBCUPSFILTERS_CFLAGS) \
 	$(LIBPPD_CFLAGS)
 test_rastertopclx_format_string_LDADD = \
-	$(CUPS_LIBS) \
-	$(LIBPNG_LIBS) \
-	$(LIBCUPSFILTERS_LIBS) \
-	$(LIBPPD_LIBS) \
-	libfilter-sandbox.la
-
-test_rastertopclx_black_rows_SOURCES = \
-	filter/test-rastertopclx-black-rows.c \
-	filter/pcl-common.c
-test_rastertopclx_black_rows_CFLAGS = \
-	$(CUPS_CFLAGS) \
-	$(LIBPNG_CFLAGS) \
-	$(LIBCUPSFILTERS_CFLAGS) \
-	$(LIBPPD_CFLAGS)
-test_rastertopclx_black_rows_LDADD = \
 	$(CUPS_LIBS) \
 	$(LIBPNG_LIBS) \
 	$(LIBCUPSFILTERS_LIBS) \

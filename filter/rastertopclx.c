@@ -371,7 +371,9 @@ StartPage(cf_filter_data_t      *data,	// I - filter data
     //
 
     if (header->cupsColorSpace == CUPS_CSPACE_W ||
-        header->cupsColorSpace == CUPS_CSPACE_RGB)
+        header->cupsColorSpace == CUPS_CSPACE_RGB ||
+        header->cupsColorSpace == CUPS_CSPACE_SRGB ||
+        header->cupsColorSpace == CUPS_CSPACE_ADOBERGB)
       BlankValue = 0xff;
 
     //

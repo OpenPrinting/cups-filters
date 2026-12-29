@@ -1,5 +1,5 @@
 //
-// Regression test for rastertopclx dithered bit plane packing.
+// Regression test for the dithered output of rastertopclx.
 //
 // Licensed under Apache License v2.0. See the file "LICENSE" for more
 // information.
@@ -196,6 +196,167 @@ expect_plane(const char          *label,// I - Test label
 
 
 //
+// 'read_row()' - Read a dithered page with a single row of one value.
+//
+
+static int				// O - Return value of ReadLine() or -1
+read_row(ppd_file_t    *ppd,		// I - PPD file
+         cups_cspace_t cspace,		// I - Color space
+         int           num_colors,	// I - Number of colors
+         unsigned char value)		// I - Value of all bytes
+{
+  cf_filter_data_t	data;		// Filter data
+  cups_page_header2_t	header;		// Page header
+  cups_raster_t		*ras;		// Raster stream
+  FILE			*fp;		// Raster file
+  unsigned char		row[TEST_WIDTH * 3];
+					// Pixels
+  int			fd,		// /dev/null
+			saved_stdout,	// Original stdout
+			ret = -1;	// Return value
+
+
+  if ((fp = tmpfile()) == NULL)
+  {
+    perror("Unable to create temporary file");
+    return (-1);
+  }
+
+  memset(&data, 0, sizeof(data));
+  memset(&header, 0, sizeof(header));
+  header.HWResolution[0]  = 300;
+  header.HWResolution[1]  = 300;
+  header.PageSize[0]      = 612;
+  header.PageSize[1]      = 792;
+  header.cupsWidth        = TEST_WIDTH;
+  header.cupsHeight       = 1;
+  header.cupsBitsPerColor = 8;
+  header.cupsBitsPerPixel = 8 * num_colors;
+  header.cupsNumColors    = num_colors;
+  header.cupsBytesPerLine = TEST_WIDTH * num_colors;
+  header.cupsColorSpace   = cspace;
+  memset(row, value, sizeof(row));
+
+  ras = cupsRasterOpen(fileno(fp), CUPS_RASTER_WRITE);
+  cupsRasterWriteHeader2(ras, &header);
+  cupsRasterWritePixels(ras, row, header.cupsBytesPerLine);
+  cupsRasterClose(ras);
+
+  lseek(fileno(fp), 0, SEEK_SET);
+  ras = cupsRasterOpen(fileno(fp), CUPS_RASTER_READ);
+
+  //
+  // Do not mix the printer commands with the test output...
+  //
+
+  fflush(stdout);
+  saved_stdout = dup(1);
+  fd = open("/dev/null", O_WRONLY);
+  dup2(fd, 1);
+  close(fd);
+
+  Page = 1;
+
+  if (cupsRasterReadHeader2(ras, &header) &&
+      StartPage(&data, ppd, &header, 1, "user", "title", 0, NULL))
+  {
+    if (OutputMode == OUTPUT_DITHERED)
+      ret = ReadLine(ras, &header);
+    EndPage(ppd, &header);
+  }
+
+  fflush(stdout);
+  dup2(saved_stdout, 1);
+  close(saved_stdout);
+
+  cupsRasterClose(ras);
+  fclose(fp);
+
+  return (ret);
+}
+
+
+//
+// 'check_blank_rows()' - Check that only white rows are treated as blank.
+//
+
+static int				// O - 1 on success, 0 on failure
+check_blank_rows(void)
+{
+  int			i,		// Looping var
+			black,		// Return value for a black row
+			white,		// Return value for a white row
+			success = 1;	// Return value
+  FILE			*fp;		// PPD file
+  ppd_file_t		*ppd;		// PPD without PCL_RASTER_RGB24, otherwise
+					// RGB is not dithered
+  static const struct
+  {
+    const char		*name;		// Name of color space
+    cups_cspace_t	cspace;		// Color space
+    int			num_colors;	// Number of colors
+    unsigned char	black;		// Value of black, white is the inverse
+  } tests[] =
+  {
+    { "W",        CUPS_CSPACE_W,        1, 0x00 },
+    { "K",        CUPS_CSPACE_K,        1, 0xff },
+    { "RGB",      CUPS_CSPACE_RGB,      3, 0x00 },
+    { "sRGB",     CUPS_CSPACE_SRGB,     3, 0x00 },
+    { "AdobeRGB", CUPS_CSPACE_ADOBERGB, 3, 0x00 }
+  };
+
+
+  if ((fp = tmpfile()) == NULL)
+  {
+    perror("Unable to create temporary file");
+    return (0);
+  }
+
+  fputs("*PPD-Adobe: \"4.3\"\n"
+        "*FormatVersion: \"4.3\"\n"
+        "*FileVersion: \"1.0\"\n"
+        "*LanguageVersion: English\n"
+        "*LanguageEncoding: ISOLatin1\n"
+        "*PCFileName: \"TEST.PPD\"\n"
+        "*Manufacturer: \"Test\"\n"
+        "*Product: \"(Test)\"\n"
+        "*ModelName: \"Test\"\n"
+        "*ShortNickName: \"Test\"\n"
+        "*NickName: \"Test\"\n"
+        "*PSVersion: \"(3010.000) 0\"\n"
+        "*cupsModelNumber: 0\n", fp);
+  rewind(fp);
+  ppd = ppdOpen(fp);
+  fclose(fp);
+
+  if (!ppd)
+  {
+    fputs("Unable to load the test PPD.\n", stderr);
+    return (0);
+  }
+
+  for (i = 0; i < (int)(sizeof(tests) / sizeof(tests[0])); i ++)
+  {
+    black = read_row(ppd, tests[i].cspace, tests[i].num_colors,
+                     tests[i].black);
+    white = read_row(ppd, tests[i].cspace, tests[i].num_colors,
+                     tests[i].black ^ 0xff);
+
+    if (black != 1 || white != 0)
+    {
+      fprintf(stderr, "blank rows in %s: expected 1 for black and 0 for "
+                      "white, got %d and %d.\n", tests[i].name, black, white);
+      success = 0;
+    }
+  }
+
+  ppdClose(ppd);
+
+  return (success);
+}
+
+
+//
 // 'check_job_options()' - Run the whole filter on an 8-bit grayscale page and
 //                         check that the job options reach the library.
 //
@@ -348,6 +509,9 @@ main(void)
 
   free(DotBuffers[0]);
   free(OutputBuffers[0]);
+
+  if (!check_blank_rows())
+    return (1);
 
   //
   // This has to be last, as the filter restricts its own access...
