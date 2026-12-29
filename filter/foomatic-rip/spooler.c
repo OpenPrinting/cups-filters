@@ -64,7 +64,7 @@ init_cups(list_t *arglist,
 
   // Get all command line parameters
   strncpy_omit(cups_jobid, arglist_get(arglist, 0), 128, omit_shellescapes);
-  strncpy_omit(cups_user, arglist_get(arglist, 1), 128, omit_shellescapes);
+  strncpy_omit(cups_user, arglist_get(arglist, 1), 128, omit_printfescapes);
   strncpy_omit(cups_jobtitle, arglist_get(arglist, 2), 2048,
 	       omit_printfescapes);
   strncpy_omit(cups_copies, arglist_get(arglist, 3), 128, omit_shellescapes);

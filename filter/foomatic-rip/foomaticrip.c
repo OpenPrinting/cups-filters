@@ -847,7 +847,7 @@ create_job()
   gethostname(job->host, 128);
   passwd = getpwuid(getuid());
   if (passwd)
-    strlcpy(job->user, passwd->pw_name, 128);
+    strncpy_omit(job->user, passwd->pw_name, 128, omit_printfescapes);
   snprintf(job->title, 2048, "%s@%s", job->user, job->host);
 
   return (job);
