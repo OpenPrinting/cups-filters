@@ -602,10 +602,10 @@ list_printers (int mode, int reg_type_no, int isFax)
 	      ippfind_pid, exit_status);
   } else if (WIFSIGNALED(wait_status) && WTERMSIG(wait_status) != SIGTERM) {
     /* Via signal */
-    exit_status = 256 * WTERMSIG(wait_status);
-    if (exit_status)
-      fprintf(stderr, "ERROR: ippfind (PID %d) stopped on signal %d!\n",
-	      ippfind_pid, exit_status);
+    int sig = WTERMSIG(wait_status);
+    exit_status = 128 + sig;
+    fprintf(stderr, "ERROR: ippfind (PID %d) stopped on signal %d!\n",
+	    ippfind_pid, sig);
   }
   if (!exit_status && debug)
     fprintf(stderr, "DEBUG: ippfind (PID %d) exited with no errors.\n",

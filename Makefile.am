@@ -255,6 +255,11 @@ TESTS = \
 	filter/test-foomatic-rip-pdf-to-ps.sh \
 	filter/test-foomatic-rip-pdf-mkstemp.sh
 
+if ENABLE_DRIVERLESS
+TESTS += \
+	utils/test-driverless-signal.sh
+endif
+
 # Not reliable bash script
 #TESTS += filter/test.sh
 
@@ -268,6 +273,7 @@ EXTRA_DIST += \
 	filter/test-foomatic-rip-valid-path.sh \
 	filter/test-foomatic-rip-pdf-to-ps.sh \
 	filter/test-foomatic-rip-pdf-mkstemp.sh \
+	utils/test-driverless-signal.sh \
 	filter/test-rastertopclx-banded-rgb.c \
 	filter/test-rastertopclx-dot-planes.c \
 	filter/test-rastertopclx-format-string.c \
