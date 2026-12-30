@@ -711,6 +711,13 @@ print_file(const char *filename,
 	      return (0);
 	    }
 	    tmpfile = fdopen(fd, "r+");
+	    if (!tmpfile)
+	    {
+	      _log("Could not open temporary file stream: %s\n", strerror(errno));
+	      close(fd);
+	      unlink(tmpfilename);
+	      return (0);
+	    }
 	    copy_file(tmpfile, stdin, buf, n);
 	    fclose(tmpfile);
 
