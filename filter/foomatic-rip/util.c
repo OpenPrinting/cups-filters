@@ -1302,19 +1302,15 @@ dstrremovenewline(dstr_t *ds)
   if (!ds->len)
     return;
 
-  if (ds->data[ds->len -1] == '\r' || ds->data[ds->len -1] == '\n')
+  if (ds->data[ds->len - 1] == '\n')
   {
-    ds->data[ds->len -1] = '\0';
-    ds->len -= 1;
+    ds->data[--ds->len] = '\0';
+    if (ds->len && ds->data[ds->len - 1] == '\r')
+      ds->data[--ds->len] = '\0';
   }
-
-  if (ds->len < 2)
-    return;
-
-  if (ds->data[ds->len -2] == '\r')
+  else if (ds->data[ds->len - 1] == '\r')
   {
-    ds->data[ds->len -2] = '\0';
-    ds->len -= 2;
+    ds->data[--ds->len] = '\0';
   }
 }
 
