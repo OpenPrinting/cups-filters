@@ -1770,10 +1770,15 @@ ProcessLine(ppd_file_t         *ppd,	// I - PPD file
   switch (header->cupsColorSpace)
   {
     case CUPS_CSPACE_W :
-        if (RGB)
+        if (RGB && RGB->num_channels > 1)
 	{
 	  cfRGBDoGray(RGB, PixelBuffer, CMYKBuffer, width);
 	  cfCMYKDoCMYK(CMYK, CMYKBuffer, InputBuffer, width);
+	}
+	else if (RGB)
+	{
+	  cfRGBDoGray(RGB, PixelBuffer, CMYKBuffer, width);
+	  cfCMYKDoGray(CMYK, CMYKBuffer, InputBuffer, width);
 	}
 	else
           cfCMYKDoGray(CMYK, PixelBuffer, InputBuffer, width);
