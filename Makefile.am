@@ -255,6 +255,13 @@ TESTS = \
 	filter/test-foomatic-rip-pdf-to-ps.sh \
 	filter/test-foomatic-rip-pdf-mkstemp.sh
 
+if ENABLE_FOOMATIC
+check_PROGRAMS += \
+	test-foomatic-rip-dstrremovenewline
+TESTS += \
+	test-foomatic-rip-dstrremovenewline
+endif
+
 # Not reliable bash script
 #TESTS += filter/test.sh
 
@@ -268,6 +275,7 @@ EXTRA_DIST += \
 	filter/test-foomatic-rip-valid-path.sh \
 	filter/test-foomatic-rip-pdf-to-ps.sh \
 	filter/test-foomatic-rip-pdf-mkstemp.sh \
+	filter/test-foomatic-rip-dstrremovenewline.c \
 	filter/test-rastertopclx-banded-rgb.c \
 	filter/test-rastertopclx-dot-planes.c \
 	filter/test-rastertopclx-format-string.c \
@@ -366,6 +374,15 @@ foomatic_hash_LDADD = \
 	$(CUPS_LIBS) \
 	-lm \
 	$(LIBPPD_LIBS) \
+	libfoomatic-util.la
+
+test_foomatic_rip_dstrremovenewline_SOURCES = \
+	filter/test-foomatic-rip-dstrremovenewline.c
+test_foomatic_rip_dstrremovenewline_CFLAGS = \
+	$(CUPS_CFLAGS) \
+	-I$(srcdir)/filter/foomatic-rip
+test_foomatic_rip_dstrremovenewline_LDADD = \
+	$(CUPS_LIBS) \
 	libfoomatic-util.la
 
 gstoraster_SOURCES = \
