@@ -282,7 +282,7 @@ extract_next_option(char *str,
 void
 process_cmdline_options()
 {
-  char *p, *cmdlineopts, *nextopt, *pagerange, *key, *value;
+  char *p, *cmdlineopts, *nextopt, *pagerange, *key, *value, *saveptr;
   option_t *opt, *opt2;
   int optset;
   char tmp [256];
@@ -361,7 +361,7 @@ process_cmdline_options()
 
 	if (value[0] == '\0')
 	  continue;
-	for (p = strtok(value, ","); p; p = strtok(NULL, ","))
+	for (p = strtok_r(value, ",", &saveptr); p; p = strtok_r(NULL, ",", &saveptr))
 	{
 	  if ((opt = find_option("PageSize")) && option_accepts_value(opt, p))
 	    option_set_value(opt, optset, p);

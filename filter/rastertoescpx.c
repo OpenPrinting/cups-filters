@@ -1773,7 +1773,11 @@ ProcessLine(ppd_file_t         *ppd,	// I - PPD file
         if (RGB)
 	{
 	  cfRGBDoGray(RGB, PixelBuffer, CMYKBuffer, width);
-	  cfCMYKDoCMYK(CMYK, CMYKBuffer, InputBuffer, width);
+
+	  if (RGB->num_channels == 1)
+	    cfCMYKDoBlack(CMYK, CMYKBuffer, InputBuffer, width);
+	  else
+	    cfCMYKDoCMYK(CMYK, CMYKBuffer, InputBuffer, width);
 	}
 	else
           cfCMYKDoGray(CMYK, PixelBuffer, InputBuffer, width);
@@ -1788,7 +1792,11 @@ ProcessLine(ppd_file_t         *ppd,	// I - PPD file
         if (RGB)
 	{
 	  cfRGBDoRGB(RGB, PixelBuffer, CMYKBuffer, width);
-	  cfCMYKDoCMYK(CMYK, CMYKBuffer, InputBuffer, width);
+
+	  if (RGB->num_channels == 1)
+	    cfCMYKDoBlack(CMYK, CMYKBuffer, InputBuffer, width);
+	  else
+	    cfCMYKDoCMYK(CMYK, CMYKBuffer, InputBuffer, width);
 	}
 	else
           cfCMYKDoRGB(CMYK, PixelBuffer, InputBuffer, width);

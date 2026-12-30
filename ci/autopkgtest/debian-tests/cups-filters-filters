@@ -20,13 +20,16 @@
 # Env overrides (default to the installed-system paths; redirected into the
 # staged tree by `make test-autopkgtest`):
 #   CUPS_FILTERS_FILTERDIR   dir holding the filter binaries
+#   CUPS_FILTERS_BINDIR      dir holding installed utilities (e.g. driverless)
 #   CUPS_FILTERS_PPD         a PPD passed to the filters (optional but preferred)
+#   TOP_BUILDDIR             build tree containing config.h (optional)
 #
 # (C) 2026 OpenPrinting / Rohit Kumar.  Licensed under Apache License v2.0.
 
 set -eu
 
 : "${CUPS_FILTERS_FILTERDIR:=/usr/lib/cups/filter}"
+: "${CUPS_FILTERS_BINDIR:=/usr/bin}"
 : "${CUPS_FILTERS_PPD:=}"
 
 WORKDIR="$(mktemp -d)"
@@ -132,6 +135,95 @@ test_filter "PostScript -> PDF"  gstopdf     seed.ps  out_gstopdf.pdf     is_pdf
 test_filter "image -> PDF"       imagetopdf  seed.png out_imagetopdf.pdf  is_pdf
 test_filter "PDF -> CUPS raster" pdftoraster seed.pdf out_pdftoraster.ras is_nonempty besteffort
 test_filter "PDF -> CUPS raster" gstoraster  seed.pdf out_gstoraster.ras  is_nonempty besteffort
+
+# --- driverless signal handling (no network; uses a fake ippfind) ----------
+test_driverless_signal() {
+    _desc="driverless signal handling"
+    _bin="$CUPS_FILTERS_BINDIR/driverless"
+    if [ ! -x "$_bin" ]; then
+        echo "SKIP $_desc -- $_bin not built"
+        SKIPPED="$SKIPPED driverless"
+        return 0
+    fi
+    # Only run when the build config confirms driverless invokes bare "ippfind"
+    # via PATH (downstream installs with a fixed --with-ippfind-path skip
+    # cleanly instead of calling the real ippfind).
+    if [ -z "${TOP_BUILDDIR:-}" ] || [ ! -r "${TOP_BUILDDIR}/config.h" ]; then
+        echo "SKIP $_desc -- build config.h not available"
+        SKIPPED="$SKIPPED driverless"
+        return 0
+    fi
+    if ! grep -Eq '^#define[[:space:]]+CUPS_IPPFIND[[:space:]]+"ippfind"[[:space:]]*$' "${TOP_BUILDDIR}/config.h"; then
+        echo "SKIP $_desc -- driverless uses a fixed CUPS_IPPFIND path"
+        SKIPPED="$SKIPPED driverless"
+        return 0
+    fi
+
+    echo "RUN  $_desc ($_bin)"
+    _fake_bin="$WORKDIR/driverless-fake-bin"
+    mkdir -p "$_fake_bin"
+    cat > "$_fake_bin/ippfind" <<'FAKE_EOF'
+#!/bin/sh
+: > "$FAKE_IPPFIND_MARKER"
+kill -s "$FAKE_IPPFIND_SIGNAL" "$$"
+exit 42
+FAKE_EOF
+    chmod +x "$_fake_bin/ippfind"
+
+    # POSIX mandates SIGKILL=9 and dash's `kill -l` does not accept signal names.
+    _kill_num=9
+    _expected_exit=$((128 + _kill_num))
+    _err=""
+
+    # SIGKILL avoids core dumps while covering the WIFSIGNALED() branch.
+    _marker="$WORKDIR/ippfind-kill.ran"
+    rm -f "$_marker"
+    _st=0
+    (
+        unset NO_DRIVERLESS_PPDS DEVICE_TYPE
+        PATH="$_fake_bin" FAKE_IPPFIND_SIGNAL=KILL FAKE_IPPFIND_MARKER="$_marker" \
+            "$_bin" list > "$WORKDIR/driverless-kill.out" 2> "$WORKDIR/driverless-kill.err"
+    ) || _st=$?
+    if [ ! -e "$_marker" ]; then
+        _err="SIGKILL: fake ippfind did not run"
+    elif [ "$_st" -ne "$_expected_exit" ]; then
+        _err="SIGKILL: expected exit $_expected_exit, got $_st"
+    elif ! grep -Eq "ERROR: ippfind \(PID [0-9]+\) stopped on signal ${_kill_num}!" "$WORKDIR/driverless-kill.err"; then
+        _err="SIGKILL: expected 'stopped on signal ${_kill_num}!' on stderr"
+    elif grep -q "stopped on signal $((256 * _kill_num))!" "$WORKDIR/driverless-kill.err"; then
+        _err="SIGKILL: logged wrapped signal number $((256 * _kill_num))"
+    fi
+
+    # SIGTERM preserves the existing exit 0 behavior without error diagnostics.
+    if [ -z "$_err" ]; then
+        _marker="$WORKDIR/ippfind-term.ran"
+        rm -f "$_marker"
+        _st=0
+        (
+            unset NO_DRIVERLESS_PPDS DEVICE_TYPE
+            PATH="$_fake_bin" FAKE_IPPFIND_SIGNAL=TERM FAKE_IPPFIND_MARKER="$_marker" \
+                "$_bin" list > "$WORKDIR/driverless-term.out" 2> "$WORKDIR/driverless-term.err"
+        ) || _st=$?
+        if [ ! -e "$_marker" ]; then
+            _err="SIGTERM: fake ippfind did not run"
+        elif [ "$_st" -ne 0 ]; then
+            _err="SIGTERM: expected exit 0, got $_st"
+        elif grep -q "ERROR: ippfind" "$WORKDIR/driverless-term.err"; then
+            _err="SIGTERM: unexpected error diagnostic on stderr"
+        fi
+    fi
+
+    if [ -z "$_err" ]; then
+        echo "PASS $_desc"
+        PASSED="$PASSED driverless"
+    else
+        echo "FAIL $_desc -- $_err" >&2
+        FAILED="$FAILED driverless"
+    fi
+    return 0
+}
+
+test_driverless_signal
 
 echo "----------------------------------------------------------------------------"
 echo "PASS:${PASSED:- (none)}"

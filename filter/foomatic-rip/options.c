@@ -757,7 +757,7 @@ paramvalues_from_string(option_t *opt,
   char **paramvalues;
   int n, i;
   param_t *param;
-  char *copy, *cur, *p;
+  char *copy, *cur, *p, *saveptr;
   float width, height;
   char unit[3];
 
@@ -813,7 +813,7 @@ paramvalues_from_string(option_t *opt,
       return (NULL);
     paramvalues = calloc(opt->param_count, sizeof(char*));
     copy = strdup(p +1);
-    for (cur = strtok(copy, " \t}"); cur; cur = strtok(NULL, " \t}"))
+    for (cur = strtok_r(copy, " \t}", &saveptr); cur; cur = strtok_r(NULL, " \t}", &saveptr))
     {
       p = strchr(cur, '=');
       if (!p)
@@ -1103,7 +1103,7 @@ composite_get_command(dstr_t *cmd,
 		      int optionset,
 		      int section)
 {
-  char *copy, *cur, *p;
+  char *copy, *cur, *p, *saveptr;
   option_t *dep;
   const char * valstr;
   dstr_t *depcmd;
@@ -1120,7 +1120,7 @@ composite_get_command(dstr_t *cmd,
   // Dependent options have been set to the right value in composite_set_values,
   // so just find out which options depend on this composite and get their
   // commands for "optionset" with option_get_command()
-  for (cur = strtok(copy, " \t"); cur; cur = strtok(NULL, " \t"))
+  for (cur = strtok_r(copy, " \t", &saveptr); cur; cur = strtok_r(NULL, " \t", &saveptr))
   {
     dstrclear(depcmd);
     if ((p = strchr(cur, '=')))
@@ -1233,12 +1233,12 @@ composite_set_values(option_t *opt,
 		     int optionset,
 		     const char *values)
 {
-  char *copy, *cur, *p;
+  char *copy, *cur, *p, *saveptr;
   option_t *dep;
   value_t *val;
 
   copy = strdup(values);
-  for (cur = strtok(copy, " \t"); cur; cur = strtok(NULL, " \t"))
+  for (cur = strtok_r(copy, " \t", &saveptr); cur; cur = strtok_r(NULL, " \t", &saveptr))
   {
     if ((p = strchr(cur, '=')))
     {

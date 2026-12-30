@@ -87,6 +87,7 @@ main(int  argc,				// I - Number of command-line arguments (6 or 7)
   int		port;			// Port number (not used)
   int		copies;			// Number of copies to print
   int		side_eof = 0,		// Saw EOF on side-channel?
+		device_eof = 0,		// Saw EOF/error on device_fd?
 		print_fd,		// Print file
 		device_fd;		// Serial device
   int		nfds;			// Maximum file descriptor value + 1
@@ -530,7 +531,8 @@ main(int  argc,				// I - Number of command-line arguments (6 or 7)
       FD_ZERO(&input);
       if (!print_bytes)
 	FD_SET(print_fd, &input);
-      FD_SET(device_fd, &input);
+      if (!device_eof)
+	FD_SET(device_fd, &input);
       if (!print_bytes && !side_eof)
         FD_SET(CUPS_SC_FD, &input);
 
@@ -569,6 +571,8 @@ main(int  argc,				// I - Number of command-line arguments (6 or 7)
 	          (int)bc_bytes);
           cupsBackChannelWrite(bc_buffer, bc_bytes, 1.0);
 	}
+	else if (bc_bytes == 0 || (errno != EINTR && errno != EAGAIN))
+	  device_eof = 1;
       }
 
       //
