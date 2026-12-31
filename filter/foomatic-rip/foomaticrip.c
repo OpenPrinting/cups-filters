@@ -48,7 +48,8 @@ get_current_job()
 
 dstr_t *postpipe = NULL;  // command into which the output of this filter
                           // should be piped
-FILE *postpipe_fh = NULL;
+static FILE *postpipe_fh = NULL;
+static pid_t postpipe_pid = -1;
 
 
 FILE *
@@ -67,11 +68,46 @@ open_postpipe()
   if (*p && *p == '|')
     p += 1;
 
-  if (start_system_process("postpipe", p, &postpipe_fh, NULL) < 0)
+  postpipe_pid = start_system_process("postpipe", p, &postpipe_fh, NULL);
+  if (postpipe_pid < 0 || !postpipe_fh)
     rip_die(EXIT_PRNERR_NORETRY_BAD_SETTINGS,
 	    "Cannot execute postpipe %s\n", postpipe->data);
 
   return (postpipe_fh);
+}
+
+
+int
+close_postpipe(void)
+{
+  int close_err = 0;
+  int wait_err = 0;
+
+  if (postpipe_fh)
+  {
+    if (fclose(postpipe_fh) != 0)
+    {
+      _log("error closing postpipe\n");
+      close_err = 1;
+    }
+    postpipe_fh = NULL;
+  }
+
+  if (postpipe_pid > 0)
+  {
+    int status = wait_for_process(postpipe_pid);
+    postpipe_pid = -1;
+    if (status < 0 || !WIFEXITED(status) || WEXITSTATUS(status) != 0)
+    {
+      _log("postpipe failed\n");
+      wait_err = 1;
+    }
+  }
+
+  if (close_err || wait_err)
+    return (EXIT_PRNERR_NORETRY_BAD_SETTINGS);
+
+  return (EXIT_PRINTED);
 }
 
 
@@ -1321,7 +1357,11 @@ main(int argc,
 	  fclose(fh);
 	}
       }
-      run_system_process("raw-printer", tmp);
+      {
+	int status = run_system_process("raw-printer", tmp);
+	if (status < 0 || !WIFEXITED(status) || WEXITSTATUS(status) != 0)
+	  rip_die(EXIT_PRNERR_NORETRY_BAD_SETTINGS, "Raw printing failed\n");
+      }
       filename = strtok_r(NULL, " ", &p);
       continue;
     }
