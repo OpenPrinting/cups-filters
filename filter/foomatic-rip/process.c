@@ -195,14 +195,20 @@ _start_process(const char *name,
     close(pfdin[0]);
     *pipe_in = fdopen(pfdin[1], "w");
     if (!*pipe_in)
+    {
       _log("fdopen: %s\n", strerror(errno));
+      close(pfdin[1]);
+    }
   }
   if (pipe_out)
   {
     close(pfdout[1]);
     *pipe_out = fdopen(pfdout[0], "r");
     if (!*pipe_out)
+    {
       _log("fdopen: %s\n", strerror(errno));
+      close(pfdout[0]);
+    }
   }
 
   // Add the child process to the list of open processes (to be able to kill
@@ -295,6 +301,8 @@ run_system_process(const char *name,
 		   const char *command)
 {
   int pid = start_system_process(name, command, NULL, NULL);
+  if (pid < 0)
+    return (-1);
   return (wait_for_process(pid));
 }
 

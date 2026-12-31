@@ -501,13 +501,17 @@ exec_kid4(FILE *in,
     fwrite_or_die(jclappend->data, jclappend->len, 1, fileh);
 
   fclose(in);
-  if (fclose(fileh) != 0)
+  if (fileh == stdout)
   {
-    _log("error closing postpipe\n");
-    return (EXIT_PRNERR_NORETRY_BAD_SETTINGS);
+    if (fclose(fileh) != 0)
+    {
+      _log("error closing postpipe\n");
+      return (EXIT_PRNERR_NORETRY_BAD_SETTINGS);
+    }
+    return (EXIT_PRINTED);
   }
 
-  return (EXIT_PRINTED);
+  return (close_postpipe());
 }
 
 
@@ -576,6 +580,8 @@ exec_kid3(FILE *in,
     switch (WEXITSTATUS(status))
     {
       case 0:  // Success!
+	  if (kid4_status < 0)
+	    return (EXIT_PRNERR);
 	  if (WIFEXITED(kid4_status) && WEXITSTATUS(kid4_status) != 0)
 	    return (WEXITSTATUS(kid4_status));
 	  if (WIFSIGNALED(kid4_status))

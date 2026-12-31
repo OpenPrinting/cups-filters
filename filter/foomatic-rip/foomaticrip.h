@@ -61,6 +61,7 @@ typedef struct
 jobparams_t *get_current_job();
 
 FILE *open_postpipe();
+int close_postpipe(void);
 
 extern struct dstr *currentcmd;
 extern struct dstr *jclappend;
