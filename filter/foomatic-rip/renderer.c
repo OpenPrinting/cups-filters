@@ -64,6 +64,71 @@ test_gs_output_redirection()
 // foomatic-gswrapper used to do)
 //
 
+static int
+is_shell_cmd_delim(char c, int before)
+{
+  if (before)
+    return (c == '\0' || isspace((unsigned char)c) ||
+            c == ';' || c == '|' || c == '&' || c == '(');
+  return (c == '\0' || isspace((unsigned char)c) ||
+          c == ';' || c == '|' || c == '&' || c == ')');
+}
+
+static void
+replace_echo_command(dstr_t *cmd, const char *replacement)
+{
+  size_t pos = 0;
+  size_t echo_len = 4;
+  size_t repl_len;
+  int in_squote = 0;
+  int in_dquote = 0;
+
+  if (!cmd || !cmd->data || !replacement)
+    return;
+
+  repl_len = strlen(replacement);
+  while (pos < cmd->len)
+  {
+    char ch = cmd->data[pos];
+    if (ch == '\\' && !in_squote && pos + 1 < cmd->len)
+    {
+      pos += 2;
+      continue;
+    }
+    if (ch == '\'' && !in_dquote)
+    {
+      in_squote = !in_squote;
+      pos++;
+      continue;
+    }
+    if (ch == '"' && !in_squote)
+    {
+      in_dquote = !in_dquote;
+      pos++;
+      continue;
+    }
+    if (!in_squote && !in_dquote &&
+        pos + echo_len <= cmd->len &&
+        strncmp(&cmd->data[pos], "echo", echo_len) == 0)
+    {
+      char prev = (pos == 0) ? '\0' : cmd->data[pos - 1];
+      char next = (pos + echo_len < cmd->len) ? cmd->data[pos + echo_len] : '\0';
+      if (is_shell_cmd_delim(prev, 1) && is_shell_cmd_delim(next, 0))
+      {
+        dstr_t *updated = create_dstr();
+        dstrncpy(updated, cmd->data, pos);
+        dstrcat(updated, replacement);
+        dstrcat(updated, &cmd->data[pos + echo_len]);
+        dstrcpy(cmd, updated->data);
+        free_dstr(updated);
+        pos += repl_len;
+        continue;
+      }
+    }
+    pos++;
+  }
+}
+
 void
 massage_gs_commandline(dstr_t *cmd)
 {
@@ -131,9 +196,9 @@ massage_gs_commandline(dstr_t *cmd)
   free_dstr(cmdcopy);
 
   // If the renderer command line contains the "echo" command, replace the
-  // "echo" by the user-chosen $myecho (important for non-GNU systems where
-  // GNU echo is in a special path
-  dstrreplace(cmd, "echo", echopath, 0); // TODO search for \wecho\w
+  // standalone command word by the user-chosen $myecho (important for non-GNU
+  // systems where GNU echo is in a special path).
+  replace_echo_command(cmd, echopath);
 }
 
 
