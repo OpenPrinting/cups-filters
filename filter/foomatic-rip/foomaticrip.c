@@ -710,11 +710,13 @@ print_file(const char *filename,
 	      _log("Could not create temporary file: %s\n", strerror(errno));
 	      return (0);
 	    }
+	    register_temp_file(tmpfilename);
 	    tmpfile = fdopen(fd, "r+");
 	    if (!tmpfile)
 	    {
 	      _log("Could not open temporary file stream: %s\n", strerror(errno));
 	      close(fd);
+	      unregister_temp_file(tmpfilename);
 	      unlink(tmpfilename);
 	      return (0);
 	    }
@@ -770,7 +772,10 @@ print_file(const char *filename,
 	    if (out != NULL)
 	      fclose(out);
 	    if (*tmpfilename)
+	    {
+	      unregister_temp_file(tmpfilename);
 	      unlink(tmpfilename);
+	    }
 	    return (0);
 	  }
 
@@ -800,7 +805,10 @@ print_file(const char *filename,
 
 	  // Delete temp file if we created one
 	  if ( *tmpfilename )
+	  {
+	    unregister_temp_file(tmpfilename);
 	    unlink(tmpfilename);
+	  }
 
 	  return ret;
 	}
