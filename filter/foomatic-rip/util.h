@@ -86,6 +86,8 @@ void _log(const char* msg, ...);
 // pointer dereference.
 _Noreturn void rip_die(int status, const char *msg, ...)
   __attribute__((noreturn));
+void register_temp_file(const char *path);
+void unregister_temp_file(const char *path);
 
 extern volatile sig_atomic_t terminate_requested;
 void check_terminate_requested(void);

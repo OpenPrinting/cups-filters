@@ -69,6 +69,84 @@ redirect_log_to_stderr()
 }
 
 
+// 16 slots cover the document and page-extraction temp files created per job.
+#define MAX_TEMP_FILES 16
+
+static struct
+{
+  char path[PATH_MAX];
+  pid_t owner;
+} temp_files[MAX_TEMP_FILES];
+
+
+void
+register_temp_file(const char *path)
+{
+  size_t len;
+  int i;
+
+  if (!path || !path[0])
+    return;
+
+  len = strlen(path);
+  if (len >= PATH_MAX)
+    return;
+
+  for (i = 0; i < MAX_TEMP_FILES; i++)
+  {
+    if (temp_files[i].owner == 0)
+    {
+      memcpy(temp_files[i].path, path, len + 1);
+      temp_files[i].owner = getpid();
+      return;
+    }
+  }
+  _log("Temporary file registry full; cannot track %s\n", path);
+}
+
+
+void
+unregister_temp_file(const char *path)
+{
+  pid_t self = getpid();
+  int i;
+
+  if (!path || !path[0])
+    return;
+
+  for (i = 0; i < MAX_TEMP_FILES; i++)
+  {
+    if (temp_files[i].owner == self &&
+        strcmp(temp_files[i].path, path) == 0)
+    {
+      temp_files[i].path[0] = '\0';
+      temp_files[i].owner = 0;
+      return;
+    }
+  }
+}
+
+
+static void
+cleanup_temp_files(void)
+{
+  pid_t self = getpid();
+  int i;
+
+  for (i = 0; i < MAX_TEMP_FILES; i++)
+  {
+    if (temp_files[i].owner == self && temp_files[i].path[0] != '\0')
+    {
+      if (unlink(temp_files[i].path) < 0 && errno != ENOENT)
+        _log("Could not remove temporary file %s: %s\n",
+             temp_files[i].path, strerror(errno));
+      temp_files[i].path[0] = '\0';
+      temp_files[i].owner = 0;
+    }
+  }
+}
+
+
 void
 rip_die(int status,
 	const char *msg,
@@ -87,6 +165,7 @@ rip_die(int status,
 
   _log("Cleaning up...\n");
   kill_all_processes();
+  cleanup_temp_files();
   free(modern_shell);
 
   exit(status);

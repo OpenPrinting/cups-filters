@@ -213,6 +213,7 @@ pdf_extract_pages(char filename[PATH_MAX],
   snprintf(filename, PATH_MAX, "%s/foomatic-XXXXXX", temp_dir());
   if ((fd = mkstemp(filename)) == -1)
     rip_die(EXIT_STARVED, "Unable to create temporary file!\n");
+  register_temp_file(filename);
   close (fd);
 
   // Ghostscript expands '%' in output file names (e.g. "%d" for the page
@@ -262,6 +263,7 @@ pdf_extract_pages(char filename[PATH_MAX],
   if (close_argv_process(pd, pid) != 0)
   {
     _log("Warning: ghostscript process exited with non-zero status\n");
+    unregister_temp_file(filename);
     unlink(filename);
     return (0);
   }
@@ -308,6 +310,7 @@ render_pages_with_generic_command(dstr_t *cmd,
   {
     if (!wait_for_renderer())
       result = 0;
+    unregister_temp_file(tmpfile);
     unlink(tmpfile);
   }
 
@@ -465,8 +468,17 @@ print_pdf(FILE *s,
       _log("Could not create temporary file: %s\n", strerror(errno));
       return (0);
     }
+    register_temp_file(tmpfilename);
 
     tmpfile = fdopen(fd, "r+");
+    if (!tmpfile)
+    {
+      _log("Could not open temporary file stream: %s\n", strerror(errno));
+      close(fd);
+      unregister_temp_file(tmpfilename);
+      unlink(tmpfilename);
+      return (0);
+    }
     copy_file(tmpfile, stdin, alreadyread, len);
     fclose(tmpfile);
 
@@ -476,7 +488,10 @@ print_pdf(FILE *s,
   result = print_pdf_file(filename);
 
   if (!isempty(tmpfilename))
+  {
+    unregister_temp_file(tmpfilename);
     unlink(tmpfilename);
+  }
 
   if (!result)
     rip_die(EXIT_PRNERR_NORETRY_BAD_SETTINGS, "Renderer failed\n");
