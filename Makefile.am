@@ -240,13 +240,15 @@ check_PROGRAMS = \
 	test-rastertopclx-banded-rgb \
 	test-rastertopclx-dot-planes \
 	test-rastertopclx-format-string \
-	test-rastertoescpx-page-size
+	test-rastertoescpx-page-size \
+	test-sandbox
 
 TESTS = \
 	test-rastertopclx-banded-rgb \
 	test-rastertopclx-dot-planes \
 	test-rastertopclx-format-string \
 	test-rastertoescpx-page-size \
+	test-sandbox \
 	filter/test-gstopdf-ocr.sh \
 	filter/test-foomatic-rip-cmdline-hash.sh \
 	filter/test-foomatic-rip-feature-comments.sh \
@@ -720,6 +722,11 @@ test_rastertoescpx_page_size_LDADD = \
 	$(CUPS_LIBS) \
 	$(LIBCUPSFILTERS_LIBS) \
 	$(LIBPPD_LIBS) \
+	libfilter-sandbox.la
+
+test_sandbox_SOURCES = \
+	filter/test-sandbox.c
+test_sandbox_LDADD = \
 	libfilter-sandbox.la
 
 # =========
