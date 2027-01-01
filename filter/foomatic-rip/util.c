@@ -19,6 +19,7 @@
 #include <stdio.h>
 #include <unistd.h>
 #include <stdarg.h>
+#include <stdint.h>
 #include <errno.h>
 
 
@@ -948,10 +949,9 @@ dstrclear(dstr_t *ds)
 }
 
 
-// Grows ds->data to ds->alloc bytes, or terminates the process: every
-// dstr_t grower below doubles ds->alloc and resizes unconditionally, with
-// no caller in a position to recover from a failed allocation partway
-// through building a string.
+// Grows ds->data to ds->alloc bytes, or terminates the process: no caller is
+// in a position to recover from a failed allocation partway through building
+// a string.
 static void
 dstr_grow_(dstr_t *ds)
 {
@@ -959,6 +959,66 @@ dstr_grow_(dstr_t *ds)
   if (!tmp)
     rip_die(1, "ERROR: out of memory (realloc failed)");
   ds->data = tmp;
+}
+
+
+// Makes sure that "extra" more bytes and the terminating NUL fit behind the
+// current ds->len bytes, doubling the allocation as often as needed. All
+// dstr_t functions which add data get their space here. Terminates the
+// process if the size does not fit into a size_t.
+static void
+dstr_reserve_(dstr_t *ds,
+	      size_t extra)
+{
+  size_t needed;
+  size_t alloc = ds->alloc ? ds->alloc : 32;
+
+  if (extra >= SIZE_MAX - ds->len)
+    rip_die(1, "ERROR: string too long");
+
+  needed = ds->len + extra + 1;
+  if (needed <= ds->alloc)
+    return;
+
+  while (alloc < needed)
+  {
+    if (alloc > SIZE_MAX / 2)
+      alloc = needed;
+    else
+      alloc *= 2;
+  }
+
+  ds->alloc = alloc;
+  dstr_grow_(ds);
+}
+
+
+// Appends formatted text. vsnprintf() returns a negative value on errors, like
+// a failed character conversion or a result longer than INT_MAX, which must
+// not get used as a length.
+static void
+dstr_vcatf_(dstr_t *ds,
+	    const char *fmt,
+	    va_list ap)
+{
+  va_list ap2;
+  size_t restlen = ds->alloc - ds->len;
+  int len;
+
+  va_copy(ap2, ap);
+  len = vsnprintf(&ds->data[ds->len], restlen, fmt, ap2);
+  va_end(ap2);
+
+  if (len >= 0 && (size_t)len >= restlen)
+  {
+    dstr_reserve_(ds, len);
+    len = vsnprintf(&ds->data[ds->len], ds->alloc - ds->len, fmt, ap);
+  }
+
+  if (len < 0)
+    rip_die(1, "ERROR: could not format string (vsnprintf failed)");
+
+  ds->len += len;
 }
 
 
@@ -989,15 +1049,8 @@ dstrcpy(dstr_t *ds,
 
   srclen = strlen(src);
 
-  if (srclen >= ds->alloc)
-  {
-    do
-    {
-      ds->alloc *= 2;
-    }
-    while (srclen >= ds->alloc);
-    dstr_grow_(ds);
-  }
+  ds->len = 0;
+  dstr_reserve_(ds, srclen);
 
   memcpy(ds->data, src, srclen + 1);
   ds->len = srclen;
@@ -1009,15 +1062,8 @@ dstrncpy(dstr_t *ds,
 	 const char *src,
 	 size_t n)
 {
-  if (n >= ds->alloc)
-  {
-    do
-    {
-      ds->alloc *= 2;
-    }
-    while (n >= ds->alloc);
-    dstr_grow_(ds);
-  }
+  ds->len = 0;
+  dstr_reserve_(ds, n);
 
   strncpy(ds->data, src, n);
   ds->len = n;
@@ -1030,20 +1076,10 @@ dstrncat(dstr_t *ds,
 	 const char *src,
 	 size_t n)
 {
-  size_t needed = ds->len + n;
-
-  if (needed >= ds->alloc)
-  {
-    do
-    {
-      ds->alloc *= 2;
-    }
-    while (needed >= ds->alloc);
-    dstr_grow_(ds);
-  }
+  dstr_reserve_(ds, n);
 
   memcpy(&ds->data[ds->len], src, n);
-  ds->len = needed;
+  ds->len += n;
   ds->data[ds->len] = '\0';
 }
 
@@ -1054,27 +1090,11 @@ dstrcpyf(dstr_t *ds,
 	 ...)
 {
   va_list ap;
-  size_t srclen;
 
+  ds->len = 0;
   va_start(ap, src);
-  srclen = vsnprintf(ds->data, ds->alloc, src, ap);
+  dstr_vcatf_(ds, src, ap);
   va_end(ap);
-
-  if (srclen >= ds->alloc)
-  {
-    do
-    {
-      ds->alloc *= 2;
-    }
-    while (srclen >= ds->alloc);
-    dstr_grow_(ds);
-
-    va_start(ap, src);
-    vsnprintf(ds->data, ds->alloc, src, ap);
-    va_end(ap);
-  }
-
-  ds->len = srclen;
 }
 
 
@@ -1082,11 +1102,7 @@ void
 dstrputc(dstr_t *ds,
 	 int c)
 {
-  if (ds->len +1 >= ds->alloc)
-  {
-    ds->alloc *= 2;
-    dstr_grow_(ds);
-  }
+  dstr_reserve_(ds, 1);
   ds->data[ds->len++] = c;
   ds->data[ds->len] = '\0';
 }
@@ -1097,20 +1113,11 @@ dstrcat(dstr_t *ds,
 	const char *src)
 {
   size_t srclen = strlen(src);
-  size_t newlen = ds->len + srclen;
 
-  if (newlen >= ds->alloc)
-  {
-    do
-    {
-      ds->alloc *= 2;
-    }
-    while (newlen >= ds->alloc);
-    dstr_grow_(ds);
-  }
+  dstr_reserve_(ds, srclen);
 
   memcpy(&ds->data[ds->len], src, srclen +1);
-  ds->len = newlen;
+  ds->len += srclen;
 }
 
 
@@ -1120,29 +1127,10 @@ dstrcatf(dstr_t *ds,
 	 ...)
 {
   va_list ap;
-  size_t restlen = ds->alloc - ds->len;
-  size_t srclen;
 
   va_start(ap, src);
-  srclen = vsnprintf(&ds->data[ds->len], restlen, src, ap);
+  dstr_vcatf_(ds, src, ap);
   va_end(ap);
-
-  if (srclen >= restlen)
-  {
-    do
-    {
-      ds->alloc *= 2;
-      restlen = ds->alloc - ds->len;
-    }
-    while (srclen >= restlen);
-    dstr_grow_(ds);
-
-    va_start(ap, src);
-    srclen = vsnprintf(&ds->data[ds->len], restlen, src, ap);
-    va_end(ap);
-  }
-
-  ds->len += srclen;
 }
 
 
@@ -1164,11 +1152,7 @@ fgetdstr(dstr_t *ds,
 
   while ((c = fgetc(stream)) != EOF)
   {
-    if (ds->len +1 == ds->alloc)
-    {
-      ds->alloc *= 2;
-      dstr_grow_(ds);
-    }
+    dstr_reserve_(ds, 1);
     ds->data[ds->len++] = (char)c;
     cnt ++;
     if (c == '\n')
@@ -1238,36 +1222,22 @@ dstrinsert(dstr_t *ds,
 	   int idx,
 	   const char *str)
 {
-  char * copy = strdup(ds->data);
   size_t len = strlen(str);
+  size_t pos;
 
-  if (!copy)
-    rip_die(1, "ERROR: out of memory (strdup failed)");
+  if (idx < 0)
+    pos = 0;
+  else if ((size_t)idx > ds->len)
+    pos = ds->len;
+  else
+    pos = idx;
 
-  if (idx >= ds->len)
-    idx = ds->len;
-  else if (idx < 0)
-    idx = 0;
+  dstr_reserve_(ds, len);
 
-  if (ds->len + len >= ds->alloc)
-  {
-    do
-    {
-      ds->alloc *= 2;
-    }
-    while (ds->len + len >= ds->alloc);
-    free(ds->data);
-    ds->data = malloc(ds->alloc);
-    if (!ds->data)
-      rip_die(1, "ERROR: out of memory (malloc failed)");
-  }
-
-  strncpy(ds->data, copy, idx);
-  ds->data[idx] = '\0';
-  strcat(ds->data, str);
-  strcat(ds->data, &copy[idx]);
+  // Move the rest of the string including the terminating NUL
+  memmove(&ds->data[pos + len], &ds->data[pos], ds->len - pos + 1);
+  memcpy(&ds->data[pos], str, len);
   ds->len += len;
-  free(copy);
 }
 
 
@@ -1278,24 +1248,15 @@ dstrinsertf(dstr_t *ds,
 	    ...)
 {
   va_list ap;
-  char *strf;
-  size_t len;
+  dstr_t *strf = create_dstr();
 
   va_start(ap, str);
-  len = vsnprintf(NULL, 0, str, ap);
+  dstr_vcatf_(strf, str, ap);
   va_end(ap);
 
-  strf = malloc(len +1);
-  if (!strf)
-    rip_die(1, "ERROR: out of memory (malloc failed)");
+  dstrinsert(ds, idx, strf->data);
 
-  va_start(ap, str);
-  vsnprintf(strf, len +1, str, ap);
-  va_end(ap);
-
-  dstrinsert(ds, idx, strf);
-
-  free(strf);
+  free_dstr(strf);
 }
 
 
@@ -1304,21 +1265,13 @@ dstrremove(dstr_t *ds,
 	   int idx,
 	   size_t count)
 {
-  char *p1, *p2;
+  size_t pos = idx;
 
-  if (idx + count > ds->len)
+  if (idx < 0 || pos > ds->len || count > ds->len - pos)
     return;
 
-  p1 = &ds->data[idx];
-  p2 = &ds->data[idx + count];
-
-  while (*p2)
-  {
-    *p1 = *p2;
-    p1++;
-    p2++;
-  }
-  *p1 = '\0';
+  // Move the rest of the string including the terminating NUL
+  memmove(&ds->data[pos], &ds->data[pos + count], ds->len - pos - count + 1);
   ds->len -= count;
 }
 
