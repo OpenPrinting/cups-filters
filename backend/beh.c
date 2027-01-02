@@ -199,7 +199,14 @@ main(int  argc,				// I - Number of command-line args
 	unlink(tmpfilename);
 	return (CUPS_BACKEND_FAILED);
       }
-    fclose(tmpfile);
+    if (ferror(stdin) || fflush(tmpfile) != 0 || fclose(tmpfile) != 0)
+    {
+      fprintf(stderr,
+	      "ERROR: beh: Failed while spooling job to temporary file: %s\n",
+	      strerror(errno));
+      unlink(tmpfilename);
+      return (CUPS_BACKEND_FAILED);
+    }
 		    
     filename = tmpfilename;
   }
