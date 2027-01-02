@@ -285,8 +285,9 @@ print_ps(FILE *file,
     if (!pagefound)
     {
       // gs may have only started processing after we closed the input fd
-      // above, so give it a generous timeout.
-      pres = poll(&pfd, 1, 5000);
+      // above, so wait until it produces output or exits. With a time limit
+      // a slow gs would make us drop the job as having no pages.
+      pres = poll(&pfd, 1, -1);
       if (pres < 0)
 	_log("Error reading Ghostscript output\n");
       else if (pres && (pfd.revents & POLLIN))
