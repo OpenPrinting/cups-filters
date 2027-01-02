@@ -362,6 +362,12 @@ In the sandbox a filter can
 - only write into the directories for temporary files (`TMPDIR`, `/tmp`,
   `/var/tmp`, and `/dev/shm`), and not run programs from there. With
   foomatic-rip this is allowed, as a printer driver could need it.
+- not access the temporary files of other filters in `TMPDIR`, which is
+  the `TempDir` of CUPS. Each filter gets a directory of its own there, and
+  `TMPDIR` (and `HOME`, if it was the same) points to it. It is removed
+  when the filter and its child processes have exited, also if they got
+  killed. Files which a program puts directly into `/tmp`, `/var/tmp`, or
+  `/dev/shm` are not separated.
 - only open device files like `/dev/null`, which do not belong to
   hardware.
 - not use TCP (from Linux 6.7 on) and UDP (Landlock ABI version 10).

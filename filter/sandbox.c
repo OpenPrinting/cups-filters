@@ -26,9 +26,11 @@
 #  include <strings.h>
 #  include <unistd.h>
 #  include <linux/landlock.h>
+#  include <signal.h>
 #  include <sys/prctl.h>
 #  include <sys/stat.h>
 #  include <sys/syscall.h>
+#  include <sys/wait.h>
 
 
 //
@@ -243,6 +245,172 @@ sandbox_allow_tree(sandbox_t  *sb,	// I - Sandbox
 
   return (ret);
 }
+
+
+//
+// 'sandbox_remove_tree()' - Remove everything in a directory.
+//
+// The filter controls what is in there, so never follow a symbolic link.
+//
+
+static void
+sandbox_remove_tree(int dirfd,		// I - Directory, gets closed
+		    int depth)		// I - Maximum depth of sub-directories
+{
+  int		fd;			// Sub-directory
+  DIR		*dp;			// Directory
+  struct dirent	*entry;			// Directory entry
+
+
+  if ((dp = fdopendir(dirfd)) == NULL)
+  {
+    close(dirfd);
+    return;
+  }
+
+  while ((entry = readdir(dp)) != NULL)
+  {
+    if (!strcmp(entry->d_name, ".") || !strcmp(entry->d_name, "..") ||
+	!unlinkat(dirfd, entry->d_name, 0) || depth <= 0)
+      continue;
+
+    if ((fd = openat(dirfd, entry->d_name, O_RDONLY | O_DIRECTORY |
+		     O_NOFOLLOW | O_CLOEXEC)) >= 0)
+    {
+      sandbox_remove_tree(fd, depth - 1);
+      unlinkat(dirfd, entry->d_name, AT_REMOVEDIR);
+    }
+  }
+
+  closedir(dp);
+}
+
+
+//
+// 'sandbox_cleanup()' - Remove the private directory for temporary files as
+//                       soon as the filter is gone.
+//
+// This runs in a process of its own, outside of the sandbox.  So it also works
+// if the filter crashes or gets killed.
+//
+
+static void
+sandbox_cleanup(int        alive,	// I - Pipe, closed by the filter's exit
+		int        parent,	// I - Directory which contains it
+		const char *name)	// I - Name of the private directory
+{
+  int		fd;			// Private directory
+  char		c;			// Byte from the pipe
+  ssize_t	bytes;			// Result of read()
+
+
+  // A canceled job must not stop the clean-up.  cupsd signals the process
+  // group of the filter, which setsid() has left, systemd the whole service
+  signal(SIGTERM, SIG_IGN);
+  signal(SIGHUP, SIG_IGN);
+  signal(SIGINT, SIG_IGN);
+
+  // cupsd waits until nobody has the pipes of the job open any more, so close
+  // everything except the two descriptors needed here
+  if (dup2(alive, 0) < 0 || dup2(parent, 1) < 0)
+    return;
+#  ifdef __NR_close_range
+  if (syscall(__NR_close_range, 2, ~0U, 0))
+#  endif // __NR_close_range
+    for (fd = (int)sysconf(_SC_OPEN_MAX) - 1; fd > 1; fd --)
+      close(fd);
+
+  if (chdir("/"))
+    return;
+
+  while ((bytes = read(0, &c, 1)) > 0 || (bytes < 0 && errno == EINTR));
+
+  if ((fd = openat(1, name, O_RDONLY | O_DIRECTORY | O_NOFOLLOW |
+		   O_CLOEXEC)) >= 0)
+    sandbox_remove_tree(fd, 32);
+
+  unlinkat(1, name, AT_REMOVEDIR);
+}
+
+
+//
+// 'sandbox_private_temp()' - Create a directory for the temporary files of
+//                            this filter only.
+//
+// A directory which cannot be cleaned up is not used, as it could contain
+// copies of the job's document.
+//
+
+static int				// O - 1 on success, 0 on error
+sandbox_private_temp(const char *tmpdir,// I - Directory for temporary files
+		     char       *path,	// O - Path of the private directory
+		     size_t     pathsize)
+					// I - Size of the path buffer
+{
+  int		parent = -1,		// Directory for temporary files
+		fds[2],			// Pipe for noticing the filter's exit
+		alive[2] = { -1, -1 },	// The same, with higher numbers
+		status;			// Exit status
+  pid_t		pid,			// Process ID
+		ret;			// Result of waitpid()
+
+
+  if (snprintf(path, pathsize, "%s/filter-XXXXXX", tmpdir) >= (int)pathsize ||
+      !mkdtemp(path))
+    return (0);
+
+  // The descriptor numbers 3 and 4 are the back and side channel, so do not use
+  // low numbers, even if they are free.  The children of the filter have to
+  // inherit the write end, as they can still use the files
+  if ((status = open(tmpdir, O_RDONLY | O_DIRECTORY | O_CLOEXEC)) >= 0)
+  {
+    parent = fcntl(status, F_DUPFD_CLOEXEC, 10);
+    close(status);
+  }
+
+  if (!pipe(fds))
+  {
+    alive[0] = fcntl(fds[0], F_DUPFD_CLOEXEC, 10);
+    alive[1] = fcntl(fds[1], F_DUPFD, 10);
+    close(fds[0]);
+    close(fds[1]);
+  }
+
+  status = -1;
+
+  if (parent >= 0 && alive[0] >= 0 && alive[1] >= 0 && (pid = fork()) >= 0)
+  {
+    if (!pid)
+    {
+      // Fork twice, so that the filter does not get a child it does not expect
+      setsid();
+
+      if ((pid = fork()) == 0)
+	sandbox_cleanup(alive[0], parent, strrchr(path, '/') + 1);
+
+      _exit(pid < 0);
+    }
+
+    while ((ret = waitpid(pid, &status, 0)) < 0 && errno == EINTR);
+
+    if (ret != pid)
+      status = -1;
+  }
+
+  if (parent >= 0)
+    close(parent);
+  if (alive[0] >= 0)
+    close(alive[0]);
+
+  if (status)
+  {
+    if (alive[1] >= 0)
+      close(alive[1]);
+    rmdir(path);
+  }
+
+  return (!status);
+}
 #endif // HAVE_LINUX_LANDLOCK_H
 
 
@@ -259,6 +427,8 @@ sandbox_allow_tree(sandbox_t  *sb,	// I - Sandbox
 // - not access the spool directory of CUPS, which contains the files of all
 //   jobs, except the input files given on the command line,
 // - not access the home directories,
+// - not access the temporary files of other filters in TMPDIR, as it gets a
+//   directory of its own there, which is removed when the filter exits,
 // - only change files in the directories for temporary files, and not run
 //   programs from there if "run_temp" is 0,
 // - only access the devices without hardware, like /dev/null,
@@ -289,6 +459,7 @@ sandbox_filter(int  argc,		// I - Number of command-line args
   const char	*env,			// Environment variable
 		*spooldir,		// Spool directory
 		*tmpdir;		// Directory for temporary files
+  char		privdir[PATH_MAX];	// Directory for only this filter
   uint64_t	temp = SANDBOX_TEMP;	// Access rights for temporary files
   sandbox_t	sb;			// Sandbox
   sandbox_attr_t attr;			// What to restrict
@@ -382,7 +553,26 @@ sandbox_filter(int  argc,		// I - Number of command-line args
   sandbox_add_path(&sb, "/dev/shm", temp);
   sandbox_add_path(&sb, "/tmp", temp);
   sandbox_add_path(&sb, "/var/tmp", temp);
-  sandbox_add_path(&sb, tmpdir, temp);
+
+  // All jobs share TMPDIR, and their filters run as the same user.  So only use
+  // a new directory in there, and close the rest like the spool directory.  If
+  // this does not work, print with the shared directory...
+  if (sandbox_private_temp(tmpdir, privdir, sizeof(privdir)))
+  {
+    sandbox_add_path(&sb, tmpdir, 0);
+    sandbox_add_path(&sb, privdir, temp);
+
+    // cupsd sets HOME to the same directory
+    if ((env = getenv("HOME")) != NULL && !strcmp(env, tmpdir))
+      setenv("HOME", privdir, 1);
+    setenv("TMPDIR", privdir, 1);
+  }
+  else
+  {
+    fprintf(stderr, "DEBUG: Sandbox: Unable to set up a private directory in "
+	    "%s, using it directly.\n", tmpdir);
+    sandbox_add_path(&sb, tmpdir, temp);
+  }
 
   //
   // Everything else can be read, as there is no standard for where programs,
