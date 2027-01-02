@@ -1691,7 +1691,7 @@ param_set_allowed_chars(param_t *param,
   snprintf(rxstr, 256, "^[%s]*$", tmp);
   if (regcomp(param->allowedchars, rxstr, 0) != 0)
   {
-    regfree(param->allowedchars);
+    free(param->allowedchars);
     param->allowedchars = NULL;
     return (0);
   }
@@ -1713,7 +1713,7 @@ param_set_allowed_regexp(param_t *param,
   unhtmlify(tmp, 128, value);
   if (regcomp(param->allowedregexp, tmp, 0) != 0)
   {
-    regfree(param->allowedregexp);
+    free(param->allowedregexp);
     param->allowedregexp = NULL;
     return (0);
   }
